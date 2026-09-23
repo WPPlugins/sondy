@@ -1,0 +1,168 @@
+/* ==========================================================================
+   PD-LOCATION-DETAIL.CSS
+   Page-specific layout for Location Detail.
+   Reuses entity hero + two-column layout from pd-detail patterns;
+   person-card / photo-grid / hours-table / map-box live in pd-global.css.
+   ========================================================================== */
+
+/* ---- Profile hero (extends .pd-hero from global) ---- */
+.pd-profile-hero__inner{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap: var(--pd-space-6);
+}
+.pd-profile-hero__identity{
+  display:flex;
+  gap: var(--pd-space-6);
+  align-items:flex-start;
+}
+.pd-profile-hero__info{ padding-top: var(--pd-space-1); }
+.pd-profile-hero__name{
+  margin: var(--pd-space-2) 0 0;
+  font-size: var(--pd-fs-2xl);
+  font-weight:800;
+  color: var(--pd-color-brand-ink);
+}
+.pd-profile-hero__specialty{
+  margin: var(--pd-space-2) 0 0;
+  font-size: var(--pd-fs-md);
+  color: var(--pd-color-gray-600);
+}
+.pd-profile-hero__tags{
+  display:flex; flex-wrap:wrap; gap: var(--pd-space-2);
+  margin-top: var(--pd-space-4);
+}
+.pd-profile-hero__actions{
+  display:flex; flex-direction:column; gap: var(--pd-space-2);
+  min-width:220px;
+}
+.pd-profile-hero__actions .pd-btn{ justify-content:center; }
+
+
+@media (max-width: 900px){
+  .pd-profile-hero__actions{ width:100%; }
+}
+
+.pd-avatar--circle{ border-radius:50%; }
+.pd-person-card .pd-avatar--sm{ width:72px; height:72px; }
+
+/* ---- Two-column detail layout ---- */
+.pd-detail-layout{
+  display:grid;
+  grid-template-columns: 1fr 340px;
+  gap: var(--pd-space-6);
+  padding: var(--pd-space-8) 0 var(--pd-space-12);
+  align-items:start;
+}
+.pd-detail-main, .pd-detail-sidebar{
+  display:flex; flex-direction:column; gap: var(--pd-space-6);
+}
+@media (max-width: 960px){
+  .pd-detail-layout{ grid-template-columns: 1fr; }
+	.pd-profile-hero__inner{flex-wrap:wrap;}
+}
+
+/* ---- About panel ---- */
+.pd-about p{
+  margin:0 0 var(--pd-space-4);
+  color: var(--pd-color-gray-600);
+  line-height:1.75;
+}
+.pd-about p:last-child{ margin-bottom:0; }
+
+/* ---- Chip grids ---- */
+.pd-chip-grid{
+  display:flex; flex-wrap:wrap; gap: var(--pd-space-3);
+}
+.pd-chip-grid--fixed{
+  display:flex;
+  gap: var(--pd-space-3);
+  flex-wrap: wrap;
+}
+.pd-chip-grid--fixed .pd-chip{ justify-content:center; text-align:center; }
+
+/* ---- Payment methods Yes/No list ---- */
+.pd-payment-methods{
+  list-style:none;
+  margin:0;
+  padding:0;
+  display:flex;
+  flex-direction:column;
+  gap:0;
+}
+.pd-payment-methods__row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap: var(--pd-space-3);
+  padding: 10px 0;
+  border-bottom:1px solid var(--pd-color-gray-200, #e5e7eb);
+  font-size: var(--pd-fs-sm);
+}
+.pd-payment-methods__row:last-child{ border-bottom:none; }
+.pd-payment-methods__label{
+  font-weight:600;
+  color: var(--pd-color-brand-ink);
+}
+.pd-payment-methods__answer{
+  font-weight:700;
+  color: var(--pd-color-gray-700, #374151);
+  flex-shrink:0;
+}
+.pd-payment-methods__cards {
+    padding: 10px 0 10px 0px;
+    border-bottom: 1px solid var(--pd-color-gray-200, #e5e7eb);
+    font-size: var(--pd-fs-sm);
+    color: var(--pd-color-gray-500);
+} 
+
+/* ---- Sidebar address labels (shared naming with provider detail) ---- */
+.pd-location-item__name{ margin:0 0 6px; font-size: var(--pd-fs-base); font-weight:700; color: var(--pd-color-brand-ink); }
+.pd-location-item__address{ margin:0; font-size: var(--pd-fs-sm); color: var(--pd-color-gray-500); line-height:1.5; }
+.pd-location-item__address-note{ margin:4px 0 0; font-size: var(--pd-fs-sm); font-weight:700; color: var(--pd-color-gray-700); line-height:1.4; }
+.pd-location-item__phone-block{ margin-top: var(--pd-space-2); }
+.pd-location-item__phone{ display:block; margin-top:0; font-size: var(--pd-fs-sm); font-weight:700; color: var(--pd-color-brand-primary); }
+.pd-location-item__phone:hover{ text-decoration:underline; }
+.pd-location-item__phone-note{ margin:2px 0 0; font-size: var(--pd-fs-xs, 12px); font-weight:400; color: var(--pd-color-gray-500); line-height:1.4; }
+
+/* ---- Back navigation ---- */
+.pd-back-link{
+  display:inline-flex;
+  align-items:center;
+  gap: var(--pd-space-2);
+  margin-bottom: var(--pd-space-4);
+  font-size: var(--pd-fs-sm);
+  font-weight:700;
+  color: var(--pd-color-brand-primary);
+  background:none;
+  border:none;
+  padding:0;
+  cursor:pointer;
+}
+.pd-back-link:hover{ text-decoration:underline; }
+
+/* ---- Providers grid on this page reuses .pd-results--grid ---- */
+.pd-detail-main .pd-results{ padding-bottom:0; }
+.pd-detail-main .pd-results--grid{
+  display:grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--pd-space-5);
+  max-height: 500px;
+  overflow-y: auto;
+}
+@media (max-width: 1080px){
+  .pd-detail-main .pd-results--grid{ grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 700px){
+  .pd-detail-main .pd-results--grid{ grid-template-columns: 1fr; }
+  .pd-profile-hero__identity{
+    flex-wrap:wrap;
+  }
+
+}
+
+@media print{
+  .pd-back-link,
+  .pd-profile-hero__actions{ display:none !important; }
+}

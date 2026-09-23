@@ -1,0 +1,233 @@
+/* Sondy admin settings page */
+
+.powr-admin {
+  max-width: 860px;
+}
+
+.powr-admin > p {
+  color: #50575e;
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+
+.powr-card {
+  background: #fff;
+  border: 1px solid #c3c4c7;
+  border-radius: 4px;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+  margin: 20px 0;
+  padding: 20px 24px;
+}
+
+.powr-card__title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.powr-card__desc {
+  color: #50575e;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: -8px 0 16px;
+}
+
+/* Setup checklist */
+
+.powr-setup-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.powr-setup-item {
+  align-items: flex-start;
+  border-bottom: 1px solid #f0f0f1;
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.powr-setup-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.powr-setup-item:first-child {
+  padding-top: 0;
+}
+
+.powr-setup-item__icon {
+  align-items: center;
+  border-radius: 50%;
+  display: flex;
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 700;
+  height: 24px;
+  justify-content: center;
+  line-height: 1;
+  margin-top: 1px;
+  width: 24px;
+}
+
+.powr-setup-item.is-done .powr-setup-item__icon {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.powr-setup-item.is-pending .powr-setup-item__icon {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.powr-setup-item.is-error .powr-setup-item__icon {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.powr-setup-item__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.powr-setup-item__label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  margin-bottom: 2px;
+}
+
+.powr-setup-item__detail {
+  color: #50575e;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.powr-setup-item__detail a {
+  word-break: break-all;
+}
+
+.powr-setup-item__detail code {
+  background: #f0f0f1;
+  border-radius: 3px;
+  font-size: 12px;
+  padding: 1px 5px;
+}
+
+/* Test connection */
+
+.powr-test {
+  align-items: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.powr-test__btn {
+  align-items: center;
+  display: inline-flex;
+  gap: 8px;
+  min-width: 140px;
+}
+
+.powr-test__btn.is-loading {
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.powr-spinner {
+  animation: powr-spin 0.7s linear infinite;
+  border: 2px solid rgba(0, 0, 0, 0.15);
+  border-radius: 50%;
+  border-top-color: #2271b1;
+  display: inline-block;
+  height: 14px;
+  width: 14px;
+}
+
+@keyframes powr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.powr-result {
+  align-items: flex-start;
+  border-radius: 4px;
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  min-width: 240px;
+  padding: 12px 14px;
+}
+
+.powr-result.is-success {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+}
+
+.powr-result.is-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+}
+
+.powr-result__icon {
+  flex-shrink: 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.powr-result.is-success .powr-result__icon {
+  color: #059669;
+}
+
+.powr-result.is-error .powr-result__icon {
+  color: #dc2626;
+}
+
+.powr-result__message {
+  color: #1d2327;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* Shortcodes */
+
+.powr-shortcodes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.powr-shortcodes__item {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.powr-shortcodes__item code {
+  background: #f0f6fc;
+  border: 1px solid #c8d8e8;
+  border-radius: 4px;
+  color: #1d2327;
+  font-size: 13px;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+
+.powr-shortcodes__desc {
+  color: #50575e;
+  font-size: 13px;
+  line-height: 1.5;
+}

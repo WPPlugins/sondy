@@ -1,0 +1,424 @@
+/* ==========================================================================
+   PD-GLOBAL.CSS
+   Shared design tokens + base + reusable components for every PowrPractice
+   provider-facing page (directory, detail, and anything built after).
+
+   Load this file FIRST, then a page-specific stylesheet (e.g. pd-directory.css
+   or pd-detail.css) that only contains layout unique to that page.
+   Nothing in here should ever need to be duplicated per page again.
+   ========================================================================== */
+
+/* ==========================================================================
+   1. DESIGN TOKENS
+   Re-theming the whole product = editing the 3 brand lines below.
+   ========================================================================== */
+/* :host for Shadow DOM; .powr-dir-root for fallback / light DOM. */
+:host, .powr-dir-root{
+  /* ---- Brand colors (the only 3 lines to touch for a re-brand) ---- */
+  --pd-color-navy:            #0F1B2D;
+  --pd-color-orange:          #F97316;
+  --pd-color-teal:            #0D9488;
+
+  /* ---- Derived brand tints/shades (generated once from the 3 above) ---- */
+  --pd-color-navy-10:         #0F1B2D1a;
+  --pd-color-orange-dark:     #EA670C;
+  --pd-color-orange-10:       #F973161a;
+  --pd-color-orange-tint:     #FDE9DC;   /* hero bands */
+  --pd-color-orange-tint-2:   #FCEFE4;
+  --pd-color-teal-10:         #0D94881a;
+  --pd-color-teal-dark:       #0B7C72;
+  --pd-color-teal-tint:       #E3F4F2;
+
+  /* ---- Semantic aliases (change intent, not raw color, in components) ---- */
+  --pd-color-brand-primary:       var(--pd-color-orange);
+  --pd-color-brand-primary-hover: var(--pd-color-orange-dark);
+  --pd-color-brand-ink:           var(--pd-color-navy);
+  --pd-color-brand-accent:        var(--pd-color-teal);
+  --pd-color-success-bg:          var(--pd-color-teal-tint);
+  --pd-color-success-fg:          var(--pd-color-teal-dark);
+  --pd-color-icon-bg:             var(--pd-color-orange-tint);
+  --pd-color-icon-fg:             var(--pd-color-brand-primary);
+
+  /* ---- Neutrals ---- */
+  --pd-color-white:  #FFFFFF;
+  --pd-color-gray-50:  #F7F8FA;
+  --pd-color-gray-100: #EEF0F3;
+  --pd-color-gray-200: #E2E5EA;
+  --pd-color-gray-300: #CBD1D9;
+  --pd-color-gray-400: #98A2B3;
+  --pd-color-gray-500: #667085;
+  --pd-color-gray-600: #475467;
+  --pd-color-gray-700: #344054;
+
+  /* ---- Typography ---- */
+  --pd-font-base: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --pd-fs-xs:   0.65rem;
+  --pd-fs-sm:   0.8125rem;
+  --pd-fs-base: 0.9375rem;
+  --pd-fs-md:   1rem;
+  --pd-fs-lg:   1.125rem;
+  --pd-fs-xl:   1.5rem;
+  --pd-fs-2xl:  2rem;
+
+  /* ---- Spacing scale ---- */
+  --pd-space-1: 4px;
+  --pd-space-2: 8px;
+  --pd-space-3: 12px;
+  --pd-space-4: 16px;
+  --pd-space-5: 20px;
+  --pd-space-6: 24px;
+  --pd-space-8: 32px;
+  --pd-space-10: 40px;
+  --pd-space-12: 48px;
+
+  /* ---- Radius / shadow / motion ---- */
+  --pd-radius-sm:   6px;
+  --pd-radius-md:   10px;
+  --pd-radius-lg:   14px;
+  --pd-radius-pill: 999px;
+  --pd-shadow-sm: 0 1px 2px rgba(15,27,45,0.06);
+  --pd-shadow-md: 0 4px 14px rgba(15,27,45,0.08);
+  --pd-shadow-lg: 0 12px 28px rgba(15,27,45,0.14);
+  --pd-transition: 160ms ease;
+
+  /* ---- Layout ---- */
+  --pd-container-max: 1320px;
+}
+
+/* ==========================================================================
+   2. RESET & BASE
+   Scoped to :host / .powr-dir-root so theme styles stay intact.
+   ========================================================================== */
+:host{
+  display:block;
+  width:100%;
+  font-family: var(--pd-font-base);
+  color: var(--pd-color-brand-ink);
+  font-size: var(--pd-fs-base);
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+.powr-dir-root{
+  font-family: var(--pd-font-base);
+  color: var(--pd-color-brand-ink);
+  background: var(--pd-color-gray-50);
+  font-size: var(--pd-fs-base);
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+:host *, :host *::before, :host *::after,
+.powr-dir-root *, .powr-dir-root *::before, .powr-dir-root *::after{ box-sizing:border-box; }
+/* :host img, .powr-dir-root img{ max-width:100%; display:block; } */
+:host button, .powr-dir-root button{ font-family:inherit; cursor:pointer; }
+:host a, .powr-dir-root a{ color:inherit; text-decoration:none; }
+
+
+/* ==========================================================================
+   3. LAYOUT PRIMITIVES
+   ========================================================================== */
+.pd-container{
+  max-width: var(--pd-container-max);
+  margin:0 auto;
+  padding: 0 var(--pd-space-6);
+}
+@media (max-width: 640px){
+  .pd-container{ padding: 0 var(--pd-space-4); }
+}
+
+/* Reusable peach banner — used by the directory search hero AND the
+   provider profile header. Page CSS only adds what's unique inside it. */
+.pd-hero{
+  background: linear-gradient(180deg, var(--pd-color-orange-tint) 0%, var(--pd-color-orange-tint-2) 100%);
+  padding: var(--pd-space-8) 0;
+}
+
+/* ==========================================================================
+   4. BUTTONS
+   ========================================================================== */
+.pd-btn{
+  display:inline-flex; align-items:center; justify-content:center; gap: var(--pd-space-2);
+  border-radius: var(--pd-radius-sm);
+  font-size: var(--pd-fs-sm); font-weight:700;
+  padding: var(--pd-space-3) var(--pd-space-5);
+  border:1px solid transparent;
+  transition: background var(--pd-transition), color var(--pd-transition), border-color var(--pd-transition);
+  white-space:nowrap;
+}
+.pd-btn--primary{ background: var(--pd-color-brand-primary); color: var(--pd-color-white) !important; }
+.pd-btn--primary:hover{ background: var(--pd-color-brand-primary-hover); }
+.pd-btn--outline{ background: var(--pd-color-white); color: var(--pd-color-brand-primary); border-color: var(--pd-color-gray-200); }
+.pd-btn--outline:hover{ border-color: var(--pd-color-brand-primary); background: var(--pd-color-orange-10); }
+.pd-btn--ink{ background: var(--pd-color-white); color: var(--pd-color-brand-ink); border-color: var(--pd-color-gray-200); }
+.pd-btn--ink:hover{ border-color: var(--pd-color-brand-ink); }
+.pd-btn--block{ width:100%; }
+.pd-btn--sm{ padding: var(--pd-space-2) var(--pd-space-4); }
+
+/* ==========================================================================
+   5. BADGES & CHIPS
+   Badge = status pill with semantic color (accepting patients, video visit).
+   Chip   = neutral bordered tag (specialties, insurance, languages).
+   ========================================================================== */
+.pd-badge{
+  display:inline-flex; align-items:center; gap:5px;
+  font-size: var(--pd-fs-xs); font-weight:600;
+  padding: 5px var(--pd-space-2);
+  border-radius: var( --pd-radius-sm);
+}
+.pd-badge--success{ background: var(--pd-color-success-bg); color: var(--pd-color-success-fg); }
+.pd-badge--neutral{ background: var(--pd-color-gray-100); color: var(--pd-color-gray-600); }
+.pd-badge--pill-outline{ background: var(--pd-color-white); border:1px solid var(--pd-color-gray-200); color: var(--pd-color-gray-600); }
+
+.pd-chip{
+  display:inline-flex; align-items:center;
+  font-size: var(--pd-fs-sm); font-weight:600;
+  color: var(--pd-color-gray-700);
+  background: var(--pd-color-white);
+  border:1px solid var(--pd-color-gray-200);
+  border-radius: var(--pd-radius-sm);
+  padding: var(--pd-space-2) var(--pd-space-4);
+}
+
+/* ==========================================================================
+   6. SURFACES — the one white "card" look reused everywhere
+   (provider cards, profile panels, sidebar widgets)
+   ========================================================================== */
+.pd-panel{
+  background: var(--pd-color-white);
+  border:1px solid var(--pd-color-gray-100);
+  border-radius: var(--pd-radius-lg);
+  box-shadow: var(--pd-shadow-sm);
+  padding: var(--pd-space-6);
+}
+.pd-panel__header{
+  display:flex; align-items:center; gap: var(--pd-space-3);
+  margin-bottom: var(--pd-space-5);
+}
+.pd-panel__title{
+  margin:0;
+  font-size: var(--pd-fs-lg);
+  font-weight:800;
+  color: var(--pd-color-brand-ink);
+}
+.pd-icon-badge{
+  width:34px; height:34px;
+  border-radius: var(--pd-radius-sm);
+  background: var(--pd-color-icon-bg);
+  color: var(--pd-color-icon-fg);
+  display:flex; align-items:center; justify-content:center;
+  flex-shrink:0;
+}
+
+/* ==========================================================================
+   7. META LISTS — icon + text rows (location, phone, language...)
+   ========================================================================== */
+.pd-meta-list{
+  list-style:none; margin:0; padding:0;
+  display:flex; flex-direction:column; gap:6px;
+}
+.pd-meta-list li{
+  display:flex; align-items:center; gap: var(--pd-space-2);
+  font-size: var(--pd-fs-sm); color: var(--pd-color-gray-500);
+}
+.pd-meta-list svg{ color: var(--pd-color-gray-400); flex-shrink:0; }
+
+/* ==========================================================================
+   8. AVATAR
+   ========================================================================== */
+.pd-avatar{
+  border-radius: var(--pd-radius-md);
+  object-fit:cover;
+  background: var(--pd-color-gray-100);
+  flex-shrink:0;
+}
+.pd-avatar--sm{ width:160px; height:200px; }
+.pd-avatar--lg{ width:160px; height:200px; }
+.pd-avatar--location{
+  width:100%;
+  max-width:320px;
+  height:auto;
+  aspect-ratio: 16 / 9;
+}
+.pd-avatar--icon{
+  object-fit:contain;
+  padding: var(--pd-space-3);
+  box-sizing:border-box;
+}
+
+/* ==========================================================================
+   9. PERSON CARD
+   Compact centered profile card — "Providers at this location".
+   ========================================================================== */
+.pd-person-card{ text-align:center; }
+.pd-person-card__avatar{ margin:0 auto var(--pd-space-3); }
+.pd-person-card__name{ margin:0; font-size: var(--pd-fs-base); font-weight:800; color: var(--pd-color-brand-ink); }
+.pd-person-card__specialty{ margin: var(--pd-space-1) 0 0; font-size: var(--pd-fs-sm); color: var(--pd-color-gray-500); }
+.pd-person-card__badges{ display:flex; justify-content:center; flex-wrap:wrap; gap: var(--pd-space-2); margin-top: var(--pd-space-3); }
+
+/* ==========================================================================
+   10. PHOTO GRID
+   ========================================================================== */
+.pd-photo-grid{ display:grid; grid-template-columns: repeat(4, 1fr); gap: var(--pd-space-3); }
+.pd-photo-grid__item{ position:relative; aspect-ratio: 1 / 1; border-radius: var(--pd-radius-md); overflow:hidden; background: var(--pd-color-gray-100); }
+.pd-photo-grid__item img{ width:100%; height:100%; object-fit:cover; }
+.pd-photo-grid__more{
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  width:100%; height:100%;
+  background: var(--pd-color-brand-ink); color: var(--pd-color-white);
+  font-weight:800; font-size: var(--pd-fs-lg);
+}
+.pd-photo-grid__more span{ font-size: var(--pd-fs-xs); font-weight:600; color: var(--pd-color-gray-300); }
+.pd-bullet-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pd-bullet-list__item {
+  position: relative;
+  padding-left: 0px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--pd-color-gray-700);
+}
+
+.pd-bullet-list__item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--pd-color-primary);
+}
+@media (max-width: 700px){ .pd-photo-grid{ grid-template-columns: repeat(2, 1fr); } }
+
+/* ==========================================================================
+   11. HOURS TABLE
+   ========================================================================== */
+.pd-hours-table{ display:flex; flex-direction:column; }
+.pd-hours-row{
+  display:grid; grid-template-columns: 140px 1fr;
+  gap: var(--pd-space-4);
+  padding: var(--pd-space-4) 0;
+  border-bottom:1px solid var(--pd-color-gray-100);
+}
+.pd-hours-row:last-child{ border-bottom:none; padding-bottom:0; }
+.pd-hours-row__day{ font-weight:700; color: var(--pd-color-brand-ink); }
+.pd-hours-row__times{ display:flex; flex-direction:column; gap:4px; color: var(--pd-color-gray-600); }
+.pd-hours-row__times--closed{ color: var(--pd-color-gray-400); }
+@media (max-width: 480px){
+  .pd-hours-row{ grid-template-columns: 1fr; gap: var(--pd-space-1); }
+}
+
+.pd-holiday-hours{
+  margin-top: var(--pd-space-4);
+  padding: var(--pd-space-4);
+  border-radius: 10px;
+  background: #e8f1fb;
+  text-align: center;
+  color: var(--pd-color-brand-ink);
+}
+.pd-holiday-hours__title{
+  margin: 0 0 var(--pd-space-2);
+  font-weight: 700;
+  font-size: 1rem;
+}
+.pd-holiday-hours__body{
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+/* ==========================================================================
+   12. MAP BOX
+   ========================================================================== */
+.pd-map-box{
+  width:100%; aspect-ratio: 4 / 3;
+  border-radius: var(--pd-radius-md);
+  overflow:hidden;
+  background: var(--pd-color-gray-100);
+  margin-bottom: var(--pd-space-5);
+}
+.pd-map-box img,
+.pd-map-box iframe{ width:100%; height:100%; object-fit:cover; border:0; display:block; }
+
+/* ==========================================================================
+   13. PRINT
+   ========================================================================== */
+@media print{
+  :host{
+    display:block !important;
+    overflow:visible !important;
+    height:auto !important;
+    width:100% !important;
+  }
+  .powr-dir-root{ background: var(--pd-color-white); }
+  .pd-panel{ break-inside:avoid; box-shadow:none; border-color: var(--pd-color-gray-300); }
+}
+
+/* ---- Page transition loader ---- */
+.pd-page-loader{
+  position:fixed;
+  inset:0;
+  z-index:99999;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  background:rgba(255,255,255,0.85);
+}
+.pd-page-loader.is-visible{ display:flex; }
+.pd-page-loader__spinner{
+  width:48px;
+  height:48px;
+  border:4px solid var(--pd-color-gray-200);
+  border-top-color: var(--pd-color-brand-primary);
+  border-radius:50%;
+  animation: pd-spin 0.8s linear infinite;
+}
+@keyframes pd-spin{
+  to{ transform:rotate(360deg); }
+}
+
+
+/* ==========================================================================
+   14. PAGINATION
+   ========================================================================== */
+.pd-pagination{
+  display:flex;
+  flex-wrap:wrap;
+  gap: var(--pd-space-2);
+  justify-content:center;
+  align-items:center;
+  margin: var(--pd-space-6) 0 var(--pd-space-8);
+}
+.pd-pagination__btn{
+  min-width:2.25rem;
+  height:2.25rem;
+  padding:0 var(--pd-space-3);
+  border:1px solid var(--pd-color-gray-200);
+  border-radius: var(--pd-radius-md);
+  background: var(--pd-color-white);
+  color: var(--pd-color-brand-ink);
+  font: inherit;
+  font-size: var(--pd-fs-sm);
+  font-weight:600;
+  cursor:pointer;
+}
+.pd-pagination__btn:hover:not(:disabled){
+  border-color: var(--pd-color-brand-primary);
+  color: var(--pd-color-brand-primary);
+}
+.pd-pagination__btn.is-active{
+  background: var(--pd-color-brand-primary);
+  border-color: var(--pd-color-brand-primary);
+  color: var(--pd-color-white);
+}
+.pd-pagination__btn:disabled{
+  opacity:0.45;
+  cursor:not-allowed;
+}
