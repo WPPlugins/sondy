@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Sondy
  * Description:       Sondy provider and location directory shortcodes, powered by the Sondy API.
- * Version:           1.9.7
+ * Version:           1.9.8
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Sondy
@@ -17,7 +17,7 @@ if (! defined('ABSPATH')) {
     exit;
 }
 
-define('POWR_DIR_VERSION', '1.9.7');
+define('POWR_DIR_VERSION', '1.9.8');
 define('POWR_DIR_FILE', __FILE__);
 define('POWR_DIR_PATH', plugin_dir_path(__FILE__));
 define('POWR_DIR_URL', plugin_dir_url(__FILE__));
@@ -62,7 +62,7 @@ function powr_dir_activate(): void
     }
     if (false === get_option('powr_small_practice_mode', false)) {
         add_option('powr_small_practice_mode', 0, '', 'no');
-    } 
+    }
     if (false === get_option('powr_provider_simplify_max', false)) {
         add_option('powr_provider_simplify_max', 3, '', 'no');
     }

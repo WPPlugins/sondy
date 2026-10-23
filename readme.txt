@@ -4,7 +4,7 @@ Tags: directory, providers, locations, healthcare, schema
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.9.7
+Stable tag: 1.9.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -93,6 +93,15 @@ When a provider has an introduction video from YouTube or Vimeo, the video is em
 * Vimeo terms: https://vimeo.com/terms – privacy: https://vimeo.com/privacy
 
 == Changelog ==
+
+= 1.9.8 =
+* Sitemap: include every location, not only providers.
+* Schema: disable AIOSEO schema on provider, location, and directory routes so one graph is printed.
+* Schema: stop rewriting the page type to ProfilePage.
+* Schema: log a skip reason when a resolved page prints nothing.
+* SEO: titles use the organization and city; credentials lose stray periods.
+* Location pages: format the fax number the same way as the phone.
+* Sitemap: lastmod uses the record updatedAt, and images stay on cdn.sondy.io only.
 
 = 1.9.7 =
 * Schema: render-only emitter — Laravel owns schemaDocument; WordPress validates schemaContract/publishable and prints via wp_head.

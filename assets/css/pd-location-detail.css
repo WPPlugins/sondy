@@ -148,7 +148,7 @@
   display:grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--pd-space-5);
-  max-height: 520px;
+  max-height: 500px;
   overflow-y: auto;
 }
 @media (max-width: 1080px){
