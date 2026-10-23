@@ -84,7 +84,7 @@ class Powr_Dir_Api_Client
     }
 
     /**
-     * @return list<array<string, mixed>>|WP_Error
+     * @return array{data: list<array<string, mixed>>, meta: array<string, mixed>}|WP_Error
      */
     public function get_locations()
     {
@@ -96,7 +96,10 @@ class Powr_Dir_Api_Client
 
         $body = $response['body'];
 
-        return is_array($body['data'] ?? null) ? $body['data'] : (is_array($body) ? $body : []);
+        return [
+            'data' => is_array($body['data'] ?? null) ? $body['data'] : (is_array($body) && ! isset($body['data']) ? $body : []),
+            'meta' => is_array($body['meta'] ?? null) ? $body['meta'] : [],
+        ];
     }
 
     /**

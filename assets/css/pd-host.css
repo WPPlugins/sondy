@@ -6,7 +6,8 @@
   box-sizing: border-box;
 }
 
-.powr-dir-host[data-powr-shadow]:not([data-powr-ready]) {
+/* Only while JS is running (html.pd-js); without JS the content stays visible. */
+.pd-js .powr-dir-host[data-powr-shadow]:not([data-powr-ready]) {
   visibility: hidden;
 }
 

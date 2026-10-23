@@ -17,9 +17,16 @@ class Powr_Dir_Rewrites
     /** @deprecated Use QUERY_VAR_PROVIDER */
     public const QUERY_VAR = self::QUERY_VAR_PROVIDER;
 
+    /** /pd-providers-sitemap.xml (used with Yoast / Rank Math, which disable the core sitemap). */
+    public const QUERY_VAR_SITEMAP = 'powr_dir_sitemap';
+
+    /** Bump when rules change so existing sites flush once after updating. */
+    private const RULES_VERSION = '2';
+
     public static function init(): void
     {
         add_action('init', [self::class, 'register_rewrites']);
+        add_action('init', [self::class, 'maybe_flush_rules'], 99);
         add_filter('query_vars', [self::class, 'register_query_var']);
         add_action('template_redirect', [self::class, 'redirect_legacy_query_urls']);
         add_action('template_redirect', [self::class, 'redirect_single_provider']);
@@ -38,6 +45,7 @@ class Powr_Dir_Rewrites
     {
         $vars[] = self::QUERY_VAR_PROVIDER;
         $vars[] = self::QUERY_VAR_LOCATION;
+        $vars[] = self::QUERY_VAR_SITEMAP;
 
         return $vars;
     }
@@ -46,6 +54,21 @@ class Powr_Dir_Rewrites
     {
         self::register_entity_rewrite((int) get_option('powr_detail_page_id', 0), self::QUERY_VAR_PROVIDER);
         self::register_entity_rewrite((int) get_option('powr_location_listing_page_id', 0), self::QUERY_VAR_LOCATION);
+        add_rewrite_rule('^pd-providers-sitemap\.xml$', 'index.php?' . self::QUERY_VAR_SITEMAP . '=1', 'top');
+    }
+
+    /**
+     * Flush once after a plugin update that added rewrite rules (activation
+     * already flushes on new installs).
+     */
+    public static function maybe_flush_rules(): void
+    {
+        if (get_option('powr_dir_rules_version') === self::RULES_VERSION) {
+            return;
+        }
+
+        flush_rewrite_rules(false);
+        update_option('powr_dir_rules_version', self::RULES_VERSION, false);
     }
 
     private static function register_entity_rewrite(int $page_id, string $query_var): void
@@ -181,11 +204,16 @@ class Powr_Dir_Rewrites
         }
 
         $locations = $client->get_locations();
-        if (is_wp_error($locations) || count($locations) !== 1) {
+        if (is_wp_error($locations)) {
             return;
         }
 
-        $slug = (string) ($locations[0]['slug'] ?? '');
+        $rows = Powr_Dir_Seo::list_rows($locations);
+        if (count($rows) !== 1) {
+            return;
+        }
+
+        $slug = (string) ($rows[0]['slug'] ?? '');
         if ($slug === '') {
             return;
         }
@@ -233,7 +261,7 @@ class Powr_Dir_Rewrites
         int $detail_page_id,
         string $query_var,
         callable $fetch_entity,
-        callable $build_target_url,
+        callable $build_target_url
     ): void {
         if ($detail_page_id <= 0 || ! is_page($detail_page_id)) {
             return;

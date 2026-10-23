@@ -126,6 +126,10 @@
 .provider-card__badges{ display:flex; flex-wrap:wrap; gap: var(--pd-space-2); margin: var(--pd-space-3) 0 0; }
 .provider-card__meta{ margin: var(--pd-space-3) 0 0; }
 .provider-card__actions{ display:flex; flex-direction:column; gap: var(--pd-space-2); }
+/* Photo links to the profile without becoming a layout box of its own. */
+.provider-card__photo-link{ display:contents; }
+/* [powr_provider_card] embed: one card, sized like a directory grid cell. */
+.pd-provider-embed{ max-width: 420px; margin: var(--pd-space-5) 0; }
 
 .provider-card--grid{ display:flex; flex-direction:column; }
 .provider-card--grid .provider-card__top{ display:flex; gap: var(--pd-space-3); align-items:flex-start; }

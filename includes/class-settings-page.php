@@ -80,6 +80,35 @@ class Powr_Dir_Settings_Page
             },
             'default' => 3,
         ]);
+
+        register_setting('powr_dir_settings', 'powr_dir_service_links', [
+            'type' => 'string',
+            'sanitize_callback' => [self::class, 'sanitize_service_links'],
+            'default' => '',
+        ]);
+    }
+
+    /**
+     * One "Label | URL" pair per line; invalid lines are dropped.
+     *
+     * @param mixed $value
+     */
+    public static function sanitize_service_links($value): string
+    {
+        $lines = [];
+        foreach (preg_split('/\r\n|\r|\n/', (string) $value) ?: [] as $line) {
+            $parts = array_map('trim', explode('|', $line, 2));
+            if (count($parts) !== 2) {
+                continue;
+            }
+            $label = sanitize_text_field($parts[0]);
+            $url = esc_url_raw($parts[1]);
+            if ($label !== '' && $url !== '') {
+                $lines[] = $label . ' | ' . $url;
+            }
+        }
+
+        return implode("\n", $lines);
     }
 
     public static function enqueue_admin(string $hook): void
@@ -213,6 +242,14 @@ class Powr_Dir_Settings_Page
                                 <p class="description"><?php echo esc_html__('Location count from 2 up to this number uses the simplified directory. Count of 1 always redirects. Above this number uses the full directory. Default: 3.', 'sondy'); ?></p>
                             </td>
                         </tr>
+                        <tr>
+                            <th scope="row"><label for="powr_dir_service_links"><?php echo esc_html__('Service & Condition Links', 'sondy'); ?></label></th>
+                            <td>
+                                <textarea class="large-text code" rows="6" id="powr_dir_service_links" name="powr_dir_service_links"
+                                          placeholder="Non-Surgical Spinal Decompression Therapy | /spinal-decompression/"><?php echo esc_textarea((string) get_option('powr_dir_service_links', '')); ?></textarea>
+                                <p class="description"><?php echo esc_html__('One per line: Label | URL. Matching items in a provider’s Conditions Treated, Services Offered and Procedures link to that page on your site. Unmatched items stay plain text.', 'sondy'); ?></p>
+                            </td>
+                        </tr>
                     </table>
                     <?php submit_button(); ?>
                 </form>
@@ -249,6 +286,10 @@ class Powr_Dir_Settings_Page
                     <li class="powr-shortcodes__item">
                         <code>[powr_locations]</code>
                         <span class="powr-shortcodes__desc"><?php echo esc_html__('Listing at /locations/ and profile at /locations/{slug}/.', 'sondy'); ?></span>
+                    </li>
+                    <li class="powr-shortcodes__item">
+                        <code>[powr_provider_card slug="jane-doe-dc"]</code>
+                        <span class="powr-shortcodes__desc"><?php echo esc_html__('One linked provider card for service pages and blog posts.', 'sondy'); ?></span>
                     </li>
                 </ul>
             </div>
@@ -508,7 +549,7 @@ class Powr_Dir_Settings_Page
             if (false !== strpos($rule_value, 'page_id=' . $page_id) && false !== strpos($rule_value, $query_var)) {
                 return true;
             }
-        }
+        } 
 
         return false;
     }

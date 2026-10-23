@@ -170,7 +170,8 @@
     return placeholders.male || '';
   }
 
-  function cardTemplate(p) {
+  // Keep in sync with Powr_Dir_Directory_Html::provider_card() (server-side first render).
+  function cardTemplate(p, index) {
     var condition = String(p.acceptingCondition || '').trim();
     var badges =
       (p.accepting ? '<span class="pd-badge pd-badge--success">' + ICONS.check + ' Accepting New Patients</span>' : '') +
@@ -200,16 +201,26 @@
         : '');
 
     var photoSrc = providerPhoto(p);
+    var altText = String(p.name || '') + (p.credentials ? ', ' + p.credentials : '');
+    // First row loads eagerly (LCP); the rest lazily.
+    var loading = typeof index === 'number' && index >= 4 ? ' loading="lazy"' : '';
     var photo = photoSrc
-      ? '<img class="pd-avatar pd-avatar--sm" src="' + escapeHtml(photoSrc) + '" alt="' + escapeHtml(p.name || '') + '">'
+      ? '<img class="pd-avatar pd-avatar--sm" src="' + escapeHtml(photoSrc) + '" alt="' + escapeHtml(altText) + '"' + loading + ' decoding="async" width="160" height="200">'
       : '<div class="pd-avatar pd-avatar--sm" aria-hidden="true"></div>';
+    if (profileUrl !== '#') {
+      // Same markup as Powr_Dir_Directory_Html::photo_link().
+      photo = '<a class="provider-card__photo-link" href="' + profileUrl + '" tabindex="-1" aria-hidden="true">' + photo + '</a>';
+    }
 
-    var nameHtml =
-      '<h3 class="provider-card__name">' +
+    var nameInner =
       escapeHtml(p.name || '') +
       ' <span class="provider-card__credentials">' +
       escapeHtml(p.credentials || '') +
-      '</span></h3>' +
+      '</span>';
+    var nameHtml =
+      '<h2 class="provider-card__name">' +
+      (profileUrl !== '#' ? '<a href="' + profileUrl + '">' + nameInner + '</a>' : nameInner) +
+      '</h2>' +
       '<p class="provider-card__specialty">' +
       escapeHtml(specialtiesOf(p).join(', ')) +
       '</p>';

@@ -65,7 +65,7 @@ $icon_check = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" strok
       </button>
       <div class="pd-profile-hero__inner">
         <div class="pd-profile-hero__identity">
-          <img class="<?php echo esc_attr($photo_class); ?>" src="<?php echo esc_url($photo); ?>" alt="<?php echo esc_attr($name); ?>" />
+          <img class="<?php echo esc_attr($photo_class); ?>" src="<?php echo esc_url($photo); ?>" alt="<?php echo esc_attr($name); ?>" fetchpriority="high" decoding="async" />
           <div class="pd-profile-hero__info">
             <h1 class="pd-profile-hero__name"><?php echo esc_html($name); ?></h1>
             <?php if ($services !== []) : ?>
@@ -94,7 +94,7 @@ $icon_check = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" strok
     </div>
   </header>
 
-  <main class="pd-container">
+  <div class="pd-container">
     <div class="pd-detail-layout">
       <div class="pd-detail-main">
         <?php if ($about !== []) : ?>
@@ -153,7 +153,7 @@ $icon_check = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" strok
             <?php endif; ?>
             <?php if ($holiday_hours !== '') : ?>
               <div class="pd-holiday-hours">
-                <p class="pd-holiday-hours__title">Holiday Hours</p>
+                <h3 class="pd-holiday-hours__title">Holiday Hours</h3>
                 <p class="pd-holiday-hours__body"><?php echo nl2br(esc_html($holiday_hours)); ?></p>
               </div>
             <?php endif; ?>
@@ -166,9 +166,10 @@ $icon_check = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" strok
               <h2 class="pd-panel__title">Photos</h2>
             </div>
             <div class="pd-photo-grid">
-              <?php foreach ($photos as $src) : ?>
+              <?php foreach (array_values($photos) as $photo_index => $src) : ?>
                 <div class="pd-photo-grid__item">
-                  <img src="<?php echo esc_url((string) $src); ?>" alt="<?php echo esc_attr($name); ?>" />
+                  <?php /* translators: 1: location name, 2: photo number */ ?>
+                  <img src="<?php echo esc_url((string) $src); ?>" alt="<?php echo esc_attr(sprintf(__('%1$s – photo %2$d', 'sondy'), $name, $photo_index + 1)); ?>" loading="lazy" decoding="async" />
                 </div>
               <?php endforeach; ?>
             </div>
@@ -233,7 +234,8 @@ $icon_check = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" strok
           </div>
           <?php if ($map_embed !== '') : ?>
             <div class="pd-map-box">
-              <iframe src="<?php echo esc_url($map_embed); ?>" title="Map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="width:100%;height:100%;border:0;"></iframe>
+              <?php /* translators: %s: location name */ ?>
+              <iframe src="<?php echo esc_url($map_embed); ?>" title="<?php echo esc_attr(sprintf(__('Map of %s', 'sondy'), $name)); ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="width:100%;height:100%;border:0;"></iframe>
             </div>
           <?php endif; ?>
           <p class="pd-location-item__name"><?php echo esc_html($name); ?></p>
@@ -270,7 +272,7 @@ $icon_check = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" strok
             <a class="pd-location-item__phone" href="<?php echo esc_url('tel:' . $phone_tel); ?>"><?php echo esc_html($phone); ?></a>
           <?php endif; ?>
           <?php if ($fax !== '') : ?>
-            <p class="pd-location-item__address"><?php echo esc_html($fax); ?> (fax)</p>
+            <p class="pd-location-item__address"><?php echo esc_html(Powr_Dir_Phone::display($fax)); ?> (fax)</p>
           <?php endif; ?>
           <?php if ($email !== '') : ?>
             <a class="pd-location-item__phone" href="<?php echo esc_url('mailto:' . $email); ?>"><?php echo esc_html($email); ?></a>
@@ -322,5 +324,5 @@ $icon_check = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" strok
         <?php endif; ?>
       </div>
     </div>
-  </main>
+  </div>
 </div>

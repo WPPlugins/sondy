@@ -145,9 +145,18 @@
 
     injectTheme(shadow, parseTheme(host));
 
-    while (host.firstChild) {
-      shadow.appendChild(host.firstChild);
-    }
+    // Copy (not move) the server-rendered markup into the shadow root. The
+    // originals stay in the document but are not rendered (the shadow root has
+    // no <slot>), so SEO/audit tools reading document headings and text still
+    // see the content, while the visible copy keeps the isolated CSS.
+    Array.prototype.forEach.call(host.childNodes, function (node) {
+      shadow.appendChild(node.cloneNode(true));
+    });
+
+    // Unrendered iframes (maps) would otherwise load a second time.
+    Array.prototype.forEach.call(host.querySelectorAll('iframe'), function (frame) {
+      frame.removeAttribute('src');
+    });
 
     host.setAttribute('data-powr-ready', '1');
     return shadow;

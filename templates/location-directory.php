@@ -8,7 +8,7 @@ if (! defined('ABSPATH')) {
 
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- template is always include()'d inside a function scope; these are not real globals.
 
-/** Shell markup for the location directory; cards are rendered by location-directory.js from powrLocData. */
+/** Location directory markup; location-directory.js re-renders the server-rendered cards from powrLocData. */
 
 $print_title = trim((string) get_bloginfo('name'));
 if ($print_title === '') {
@@ -16,6 +16,7 @@ if ($print_title === '') {
 }
 
 $simplified = ! empty($simplified);
+$server = Powr_Dir_Directory_Html::locations(is_array($normalized ?? null) ? $normalized : [], $simplified);
 ?>
 <div class="powr-dir-root<?php echo $simplified ? ' is-simplified' : ''; ?>" data-print-title="<?php echo esc_attr($print_title); ?>">
   <header class="pd-hero">
@@ -24,7 +25,7 @@ $simplified = ! empty($simplified);
       <?php if (! $simplified) : ?>
       <div class="pd-search">
         <svg class="pd-search__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input id="pdSearchInput" class="pd-search__input" type="text" placeholder="Search by location, city, or service" />
+        <input id="pdSearchInput" class="pd-search__input" type="text" placeholder="Search by location, city, or service" aria-label="Search by location, city, or service" />
         <button class="pd-search__clear" id="pdSearchClear" type="button" aria-label="Clear search">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
@@ -70,7 +71,7 @@ $simplified = ! empty($simplified);
       </div>
 
       <div class="pd-toolbar__meta">
-        <p class="pd-results-count"><strong id="pdResultsCount">0</strong> locations found</p>
+        <p class="pd-results-count"><strong id="pdResultsCount"><?php echo (int) $server['count']; ?></strong> locations found</p>
 
         <div class="pd-toolbar__actions">
           <label class="pd-sort">
@@ -103,10 +104,10 @@ $simplified = ! empty($simplified);
   </section>
   <?php endif; ?>
 
-  <main class="pd-container">
-    <div class="pd-results pd-results--grid" id="pdResults"></div>
+  <div class="pd-container">
+    <div class="pd-results pd-results--grid" id="pdResults"><?php echo $server['cards']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Powr_Dir_Directory_Html. ?></div>
     <?php if (! $simplified) : ?>
-    <nav class="pd-pagination" id="pdPagination" aria-label="Results pagination" hidden></nav>
+    <nav class="pd-pagination" id="pdPagination" aria-label="Results pagination"<?php echo $server['pagination'] === '' ? ' hidden' : ''; ?>><?php echo $server['pagination']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Powr_Dir_Directory_Html. ?></nav>
     <?php endif; ?>
-  </main>
+  </div>
 </div>

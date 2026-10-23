@@ -276,16 +276,9 @@
     });
   }
 
-  function setPageTitleFromProvider() {
-    var printTitle = getProviderPrintTitle();
-    if (printTitle !== '') {
-      document.title = printTitle;
-    }
-  }
-
+  // The server-rendered <title> is the SEO title; only printing swaps it (bindPrint restores it).
   function boot() {
     root = getRoot();
-    setPageTitleFromProvider();
     bindBack();
     bindPrint();
     bindVideo();

@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       Sondy
- * Description:       Sondy provider and location directory shortcodes, powered by the PowrPractice API.
- * Version:           1.9.4
+ * Description:       Sondy provider and location directory shortcodes, powered by the Sondy API.
+ * Version:           1.9.7
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Sondy
@@ -17,7 +17,7 @@ if (! defined('ABSPATH')) {
     exit;
 }
 
-define('POWR_DIR_VERSION', '1.9.4');
+define('POWR_DIR_VERSION', '1.9.7');
 define('POWR_DIR_FILE', __FILE__);
 define('POWR_DIR_PATH', plugin_dir_path(__FILE__));
 define('POWR_DIR_URL', plugin_dir_url(__FILE__));
@@ -39,6 +39,7 @@ require_once POWR_DIR_PATH . 'includes/class-api-client.php';
 require_once POWR_DIR_PATH . 'includes/class-settings-page.php';
 require_once POWR_DIR_PATH . 'includes/class-rewrites.php';
 require_once POWR_DIR_PATH . 'includes/class-seo.php';
+require_once POWR_DIR_PATH . 'includes/class-directory-html.php';
 require_once POWR_DIR_PATH . 'includes/class-shortcodes.php';
 
 /**
@@ -61,7 +62,7 @@ function powr_dir_activate(): void
     }
     if (false === get_option('powr_small_practice_mode', false)) {
         add_option('powr_small_practice_mode', 0, '', 'no');
-    }
+    } 
     if (false === get_option('powr_provider_simplify_max', false)) {
         add_option('powr_provider_simplify_max', 3, '', 'no');
     }
@@ -86,5 +87,6 @@ add_action('plugins_loaded', static function (): void {
     Powr_Dir_Settings_Page::init();
     Powr_Dir_Rewrites::init();
     Powr_Dir_Seo::init();
+    Powr_Dir_Schema::init();
     Powr_Dir_Shortcodes::init();
 });

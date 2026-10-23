@@ -141,6 +141,7 @@
     return '<li>' + ICONS.phone + ' <a href="tel:' + escapeHtml(tel) + '">' + escapeHtml(display) + '</a></li>';
   }
 
+  // Keep in sync with Powr_Dir_Directory_Html::location_card() (server-side first render).
   function cardTemplate(loc) {
     var meta =
       '<li>' + ICONS.pin + ' ' + escapeHtml(loc.fullAddress || loc.building || '') + '</li>' +
@@ -150,7 +151,7 @@
     var directionsUrl = escapeHtml(loc.directionsUrl || '#');
     var actions =
       '<a class="pd-btn pd-btn--outline" href="' + detailUrl + '">View Details</a>' +
-      '<a class="pd-btn pd-btn--primary" href="' + directionsUrl + '" target="_blank" rel="noopener">Get Direction</a>';
+      '<a class="pd-btn pd-btn--primary" href="' + directionsUrl + '" target="_blank" rel="noopener">Get Directions</a>';
 
     var allServices = servicesOf(loc);
     var shown = topServices(loc);
@@ -165,9 +166,11 @@
       : '';
 
     var nameHtml =
-      '<h3 class="location-card__name">' +
-      escapeHtml(loc.name || '') +
-      '</h3>' +
+      '<h2 class="location-card__name">' +
+      (detailUrl !== '#'
+        ? '<a href="' + detailUrl + '">' + escapeHtml(loc.name || '') + '</a>'
+        : escapeHtml(loc.name || '')) +
+      '</h2>' +
       (loc.type
         ? '<p class="location-card__subtitle">' + escapeHtml(loc.type) + '</p>'
         : '') +

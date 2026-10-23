@@ -167,6 +167,15 @@
 }
 .pd-back-link:hover{ text-decoration:underline; }
 
+/* ---- Breadcrumb (Home > Providers > Name) ---- */
+.pd-breadcrumb{ margin: 0 0 var(--pd-space-3); font-size: var(--pd-fs-sm); color: var(--pd-color-gray-500); }
+.pd-breadcrumb ol{ display:flex; flex-wrap:wrap; align-items:center; gap: var(--pd-space-2); margin:0; padding:0; list-style:none; }
+.pd-breadcrumb li{ display:inline-flex; align-items:center; gap: var(--pd-space-2); margin:0; }
+.pd-breadcrumb li + li::before{ content:"\203A"; }
+.pd-breadcrumb a{ color: var(--pd-color-brand-primary); text-decoration:none; }
+.pd-breadcrumb a:hover{ text-decoration:underline; }
+.pd-breadcrumb [aria-current="page"]{ color: var(--pd-color-gray-600); }
+
 /* ---- Conditions treated rich content ---- */
 .pd-conditions-treated{
   margin-top: 0;
@@ -264,6 +273,7 @@
 }
 
 @media print{
+  .pd-breadcrumb,
   .pd-back-link,
   .pd-profile-hero__actions,
   .pd-video-modal{ display:none !important; }

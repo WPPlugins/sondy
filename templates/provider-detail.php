@@ -45,6 +45,12 @@ $has_education_section = $education !== [] || $training !== [] || $certification
 $has_specialties_section = $conditions_treated !== '' || $services_offered !== '' || $procedures !== '';
 $detail_page_id = (int) get_option('powr_detail_page_id', 0);
 $fallback_url = $detail_page_id > 0 ? (string) get_permalink($detail_page_id) : (string) home_url('/');
+$directory_label = $detail_page_id > 0 ? wp_strip_all_tags((string) get_the_title($detail_page_id)) : '';
+/**
+ * Show the visible Home › Providers › {Name} breadcrumb on provider profiles.
+ * Return false when the theme already prints the All in One SEO breadcrumb.
+ */
+$show_breadcrumb = (bool) apply_filters('powr_dir_show_breadcrumb', true, $provider);
 
 $icon_check = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>';
 $icon_video = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="2"/><polygon points="23 7 16 12 23 17 23 7"/></svg>';
@@ -52,18 +58,28 @@ $icon_phone = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" strok
 $icon_back = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>';
 $icon_print = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>';
 $icon_close = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
-$gender = (string) ($provider['gender'] ?? '');
 ?>
 <div class="powr-dir-root">
   <header class="pd-hero pd-profile-hero">
     <div class="pd-container">
+      <?php if ($show_breadcrumb && $name !== '') : ?>
+        <nav class="pd-breadcrumb" aria-label="<?php esc_attr_e('Breadcrumb', 'sondy'); ?>">
+          <ol>
+            <li><a href="<?php echo esc_url(home_url('/')); ?>"><?php esc_html_e('Home', 'sondy'); ?></a></li>
+            <?php if ($directory_label !== '') : ?>
+              <li><a href="<?php echo esc_url($fallback_url); ?>"><?php echo esc_html($directory_label); ?></a></li>
+            <?php endif; ?>
+            <li><span aria-current="page"><?php echo esc_html($credentials !== '' ? $name . ', ' . $credentials : $name); ?></span></li>
+          </ol>
+        </nav>
+      <?php endif; ?>
       <button class="pd-back-link" id="pdBackBtn" type="button" data-fallback="<?php echo esc_attr($fallback_url); ?>">
         <?php echo $icon_back; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
         Back
       </button>
       <div class="pd-profile-hero__inner">
         <div class="pd-profile-hero__identity">
-          <img class="pd-avatar pd-avatar--lg" src="<?php echo esc_url($photo); ?>" alt="<?php echo esc_attr($name); ?>" />
+          <img class="pd-avatar pd-avatar--lg" src="<?php echo esc_url($photo); ?>" alt="<?php echo esc_attr($credentials !== '' ? $name . ', ' . $credentials : $name); ?>" fetchpriority="high" decoding="async" width="160" height="200" />
           <div class="pd-profile-hero__info">
             <?php if ($accepting) : ?>
               <span class="pd-badge pd-badge--success"><?php echo $icon_check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> Accepting New Patients</span>
@@ -81,9 +97,6 @@ $gender = (string) ($provider['gender'] ?? '');
             <div class="pd-profile-hero__tags">
               <?php if ($video) : ?>
                 <span class="pd-badge pd-badge--pill-outline"><?php echo $icon_video; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> Telehealth</span>
-              <?php endif; ?>
-              <?php if ($gender !== '') : ?>
-                <span class="pd-badge pd-badge--pill-outline"><?php echo esc_html($gender); ?></span>
               <?php endif; ?>
               <?php if ($languages !== []) : ?>
                 <span class="pd-badge pd-badge--pill-outline"> <?php echo esc_html(implode(', ', $languages)); ?></span>
@@ -134,7 +147,7 @@ $gender = (string) ($provider['gender'] ?? '');
     </div>
   </header>
 
-  <main class="pd-container">
+  <div class="pd-container">
     <div class="pd-detail-layout">
       <div class="pd-detail-main">
         <section class="pd-panel">
@@ -156,21 +169,21 @@ $gender = (string) ($provider['gender'] ?? '');
               <h2 class="pd-panel__title">Clinical Services & Interest</h2>
             </div>
             <?php if ($conditions_treated !== '') : ?>
-              <p class="pd-panel__group-title">Conditions Treated</p>
+              <h3 class="pd-panel__group-title">Conditions Treated</h3>
               <div class="pd-about pd-conditions-treated">
-                <?php echo wp_kses_post($conditions_treated); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                <?php echo wp_kses_post(Powr_Dir_Directory_Html::link_list_items($conditions_treated)); ?>
               </div>
             <?php endif; ?>
             <?php if ($services_offered !== '') : ?>
-              <p class="pd-panel__group-title">Services Offered</p>
+              <h3 class="pd-panel__group-title">Services Offered</h3>
               <div class="pd-about pd-conditions-treated">
-                <?php echo wp_kses_post($services_offered); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                <?php echo wp_kses_post(Powr_Dir_Directory_Html::link_list_items($services_offered)); ?>
               </div>
             <?php endif; ?>
             <?php if ($procedures !== '') : ?>
-              <p class="pd-panel__group-title">Procedures Performed</p>
+              <h3 class="pd-panel__group-title">Procedures Performed</h3>
               <div class="pd-about pd-conditions-treated">
-                <?php echo wp_kses_post($procedures); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                <?php echo wp_kses_post(Powr_Dir_Directory_Html::link_list_items($procedures)); ?>
               </div>
             <?php endif; ?>
           </section>
@@ -198,7 +211,7 @@ $gender = (string) ($provider['gender'] ?? '');
               <?php endif; ?>
 
               <?php if ($training !== []) : ?>
-                <p class="pd-timeline__group-title">Training</p>
+                <h3 class="pd-timeline__group-title">Training</h3>
                 <?php foreach ($training as $item) : ?>
                   <?php $item = is_array($item) ? $item : []; ?>
                   <div class="pd-timeline__item">
@@ -214,7 +227,7 @@ $gender = (string) ($provider['gender'] ?? '');
               <?php endif; ?>
 
               <?php if ($certifications !== []) : ?>
-                <p class="pd-timeline__group-title">Certifications</p>
+                <h3 class="pd-timeline__group-title">Certifications</h3>
                 <?php foreach ($certifications as $item) : ?>
                   <?php $item = is_array($item) ? $item : []; ?>
                   <div class="pd-timeline__item">
@@ -230,7 +243,7 @@ $gender = (string) ($provider['gender'] ?? '');
               <?php endif; ?>
 
               <?php if ($associations !== []) : ?>
-                <p class="pd-timeline__group-title">Professional Associations</p>
+                <h3 class="pd-timeline__group-title">Professional Associations</h3>
                 <?php foreach ($associations as $item) : ?>
                   <?php $item = is_array($item) ? $item : []; ?>
                   <div class="pd-timeline__item">
@@ -246,7 +259,7 @@ $gender = (string) ($provider['gender'] ?? '');
               <?php endif; ?>
 
               <?php if ($awards !== []) : ?>
-                <p class="pd-timeline__group-title">Awards &amp; Recognition</p>
+                <h3 class="pd-timeline__group-title">Awards &amp; Recognition</h3>
                 <?php foreach ($awards as $item) : ?>
                   <?php $item = is_array($item) ? $item : []; ?>
                   <div class="pd-timeline__item">
@@ -305,7 +318,7 @@ $gender = (string) ($provider['gender'] ?? '');
             <?php endif; ?>
             <?php if ($holiday_hours !== '') : ?>
               <div class="pd-holiday-hours">
-                <p class="pd-holiday-hours__title">Holiday Hours</p>
+                <h3 class="pd-holiday-hours__title">Holiday Hours</h3>
                 <p class="pd-holiday-hours__body"><?php echo nl2br(esc_html($holiday_hours)); ?></p>
               </div>
             <?php endif; ?>
@@ -375,9 +388,11 @@ $gender = (string) ($provider['gender'] ?? '');
             </div>
           </section>
         <?php endif; ?>
+
+      
       </div>
     </div>
-  </main>
+  </div>
 
   <?php if ($video_can_embed) : ?>
     <div class="pd-video-modal" id="pdVideoModal" hidden>

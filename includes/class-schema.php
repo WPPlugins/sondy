@@ -7,432 +7,389 @@ if (! defined('ABSPATH')) {
 }
 
 /**
- * Publisher-only Schema.org JSON-LD.
- *
- * WordPress must not invent @types, map business labels, choose specialties/
- * medicine systems, decide practicesAt vs employee, or infer graph edges.
- * It publishes schema/graph payloads from the Sondy API.
+ * Render-only Sondy JSON-LD emitter.
+ * Laravel owns schemaDocument; WordPress validates the contract and prints it.
  */
-final class Powr_Dir_Schema
+class Powr_Dir_Schema
 {
-    /**
-     * @param array<string, mixed> $provider
-     * @param array<string, mixed>|null $theme
-     */
-    public static function provider_json_ld(array $provider, ?array $theme = null): string
+    private static bool $emitted = false;
+
+    public static function init(): void
     {
-        return self::json_ld_script(self::build_graph_document($provider, $theme));
+        add_action('wp_head', [self::class, 'emit_from_wp_head'], 20);
     }
 
     /**
-     * @param array<string, mixed> $location
-     * @param array<string, mixed>|null $theme
+     * Preferred emitter when rewrite/query state identifies the page (gate D.8).
      */
-    public static function location_json_ld(array $location, ?array $theme = null): string
+    public static function emit_from_wp_head(): void
     {
-        return self::json_ld_script(self::build_graph_document($location, $theme));
+        self::maybe_debug('emit_from_wp_head entered');
+
+        if (self::$emitted || is_admin()) {
+            $reasons = [];
+            if (self::$emitted) {
+                $reasons[] = 'emitted';
+            }
+            if (is_admin()) {
+                $reasons[] = 'is_admin';
+            }
+            self::maybe_debug('skipped: ' . implode('|', $reasons));
+
+            return;
+        }
+
+        try {
+            $payload = self::resolve_page_payload();
+            if ($payload === null) {
+                self::maybe_debug('resolve_page_payload returned null');
+
+                return;
+            }
+
+            $html = self::schema_document_script($payload);
+            if ($html === '') {
+                self::maybe_debug_payload_gates($payload);
+                self::log_skip(self::skip_reason($payload));
+
+                return;
+            }
+
+            echo $html;
+            self::$emitted = true;
+            self::maybe_debug('emitted schemaDocument');
+        } catch (Throwable $e) {
+            // Never break page rendering for schema failures.
+            self::maybe_debug('Throwable: ' . $e->getMessage());
+            self::log_skip('exception ' . $e->getMessage());
+        }
     }
 
     /**
-     * @param array<string, mixed> $organization
-     */
-    public static function organization_json_ld(array $organization): string
-    {
-        return self::json_ld_script(self::build_graph_document($organization, null));
-    }
-
-    /**
-     * @param array<string, mixed> $entity
-     * @param array<string, mixed>|null $theme
-     * @return array<string, mixed>
-     */
-    private static function build_graph_document(array $entity, ?array $theme): array
-    {
-        $main = self::entity_node_from_api($entity);
-        if ($main === null) {
-            return [];
-        }
-
-        $apiGraph = is_array($entity['graph'] ?? null) ? $entity['graph'] : [];
-        $graphNodes = is_array($apiGraph['nodes'] ?? null) ? $apiGraph['nodes'] : [];
-        $relationships = is_array($apiGraph['relationships'] ?? null) ? $apiGraph['relationships'] : [];
-        $selfId = (string) ($entity['id'] ?? ($apiGraph['self']['id'] ?? ''));
-
-        foreach ($relationships as $relationship) {
-            if (! is_array($relationship)) {
-                continue;
-            }
-
-            $linked = self::relationship_link($relationship, $graphNodes, $selfId);
-            if ($linked === null) {
-                continue;
-            }
-
-            $prop = $linked['property'];
-            if (! isset($main[$prop])) {
-                $main[$prop] = [];
-            } elseif (! is_array($main[$prop]) || ! self::is_list((array) $main[$prop])) {
-                $main[$prop] = [$main[$prop]];
-            }
-
-            $main[$prop][] = $linked['target'];
-        }
-
-        $nodes = [$main];
-
-        if (is_array($theme) && isset($theme['schema']) && is_array($theme['schema'])) {
-            $org = self::entity_node_from_api($theme);
-            if ($org !== null) {
-                $orgId = (string) ($org['@id'] ?? '');
-                $exists = false;
-                foreach ($nodes as $node) {
-                    if ($orgId !== '' && ($node['@id'] ?? '') === $orgId) {
-                        $exists = true;
-                        break;
-                    }
-                }
-                if (! $exists) {
-                    $nodes[] = $org;
-                }
-            }
-        }
-
-        if (count($nodes) === 1) {
-            return ['@context' => 'https://schema.org'] + $nodes[0];
-        }
-
-        return [
-            '@context' => 'https://schema.org',
-            '@graph' => $nodes,
-        ];
-    }
-
-    /**
-     * @param array<string, mixed> $entity
-     * @return array<string, mixed>|null
-     */
-    private static function entity_node_from_api(array $entity): ?array
-    {
-        $schema = is_array($entity['schema'] ?? null) ? $entity['schema'] : null;
-        if ($schema === null) {
-            return null;
-        }
-
-        $types = $schema['types'] ?? [];
-        if (! is_array($types)) {
-            return null;
-        }
-
-        $types = array_values(array_filter($types, static fn ($t) => is_string($t) && $t !== ''));
-        $types = self::filter_never_as_type($types);
-        if ($types === []) {
-            return null;
-        }
-
-        $node = [
-            '@type' => count($types) === 1 ? $types[0] : $types,
-        ];
-
-        $schemaId = trim((string) ($entity['schemaId'] ?? ''));
-        if ($schemaId === '' && is_array($entity['graph']['self'] ?? null)) {
-            $schemaId = trim((string) ($entity['graph']['self']['schemaId'] ?? ''));
-        }
-        if ($schemaId !== '') {
-            $node['@id'] = $schemaId;
-        }
-
-        $url = trim((string) ($entity['url'] ?? ''));
-        if ($url !== '') {
-            $node['url'] = $url;
-        }
-
-        $name = trim((string) ($entity['name'] ?? ''));
-        $credentials = trim((string) ($entity['credentials'] ?? ''));
-        if ($name !== '') {
-            $node['name'] = trim($name . ($credentials !== '' ? ' ' . $credentials : ''));
-        }
-
-        $image = trim((string) ($entity['photo'] ?? ''));
-        if ($image !== '') {
-            $node['image'] = $image;
-        }
-
-        $phone = Powr_Dir_Phone::display((string) ($entity['phone'] ?? $entity['schedulePhone'] ?? ''));
-        if ($phone !== '') {
-            $node['telephone'] = $phone;
-        }
-
-        $website = trim((string) ($entity['website'] ?? ''));
-        if ($website !== '' && ! isset($node['url'])) {
-            $node['url'] = $website;
-        }
-
-        $npi = trim((string) ($entity['npi'] ?? $entity['organizationNpi'] ?? ''));
-        $props = is_array($schema['properties'] ?? null) ? $schema['properties'] : [];
-        if ($npi !== '' && ! empty($props['usNPI'])) {
-            $node['usNPI'] = $npi;
-        }
-
-        $jobTitle = trim((string) ($entity['jobTitle'] ?? ''));
-        if ($jobTitle !== '' && ! empty($props['jobTitle'])) {
-            $node['jobTitle'] = $jobTitle;
-        }
-
-        // medicalSpecialty is only valid on IndividualPhysician. medicineSystem is
-        // never valid on a Person-family node (provider) -- only on MedicalOrganization-
-        // family nodes (practice/location) -- confirmed against schema.org's validator.
-        foreach (self::allowed_medical_enum_properties($types) as $enumKey => $allowed) {
-            if (! $allowed) {
-                continue;
-            }
-            $values = $schema[$enumKey] ?? [];
-            if (is_array($values) && $values !== []) {
-                $filtered = array_values(array_filter($values, 'is_string'));
-                if ($filtered !== []) {
-                    $node[$enumKey] = $filtered;
-                }
-            }
-        }
-
-        return self::compact($node);
-    }
-
-    /**
-     * Determine which physician-domain enum properties (medicalSpecialty,
-     * medicineSystem) are valid to emit for a node with these resolved @type values.
+     * Machine-readable reason the emitter prints nothing. No document body.
      *
-     * medicalSpecialty is only valid on IndividualPhysician. medicineSystem is
-     * never valid on a Person-family node (provider) -- only on MedicalOrganization-
-     * family nodes (practice/location) -- confirmed against schema.org's validator.
-     *
-     * @param list<string> $types
-     * @return array{medicalSpecialty: bool, medicineSystem: bool}
+     * @param array<string, mixed> $payload
      */
-    public static function allowed_medical_enum_properties(array $types): array
+    public static function skip_reason(array $payload): string
     {
-        return [
-            'medicalSpecialty' => in_array('IndividualPhysician', $types, true),
-            'medicineSystem' => ! in_array('Person', $types, true),
-        ];
+        $contract = (int) ($payload['schemaContract'] ?? 0);
+        $publishable = (bool) ($payload['publishable'] ?? false);
+        $document = $payload['schemaDocument'] ?? null;
+        $hasDoc = is_array($document);
+        $hasGraph = $hasDoc && isset($document['@graph']) && is_array($document['@graph']);
+        $urlOk = $hasDoc ? self::page_url_matches($document) : false;
+        $errors = $payload['publishErrors'] ?? [];
+        $errorList = is_array($errors) ? implode(',', array_map('strval', $errors)) : '';
+
+        if ($contract < 2) {
+            $reason = 'contract';
+        } elseif (! $publishable) {
+            $reason = 'not_publishable';
+        } elseif (! $hasGraph) {
+            $reason = 'missing_graph';
+        } elseif (! $urlOk) {
+            $reason = 'url_mismatch';
+        } else {
+            $reason = 'encode_failed';
+        }
+
+        return sprintf(
+            'reason=%s contract=%d publishable=%s document=%s graph=%s url_match=%s publishErrors=%s',
+            $reason,
+            $contract,
+            $publishable ? 'true' : 'false',
+            $hasDoc ? 'yes' : 'no',
+            $hasGraph ? 'yes' : 'no',
+            $urlOk ? 'true' : 'false',
+            $errorList !== '' ? $errorList : '(none)'
+        );
+    }
+
+    private static function log_skip(string $message): void
+    {
+        error_log('sondy-schema: ' . $message);
     }
 
     /**
-     * @param array<string, mixed> $relationship
-     * @param array<string, mixed> $graphNodes
-     * @return array{property: string, target: array<string, mixed>}|null
+     * @param array<string, mixed> $payload API entity or directory meta wrapper
      */
-    private static function relationship_link(array $relationship, array $graphNodes, string $selfId): ?array
+    public static function schema_document_script(array $payload): string
     {
-        $type = (string) ($relationship['type'] ?? '');
-        $targetId = (string) ($relationship['target'] ?? '');
-        $sourceId = (string) ($relationship['source'] ?? '');
-
-        if ($type === '' || $targetId === '') {
-            return null;
-        }
-
-        if ($selfId !== '' && $sourceId !== '' && $sourceId !== $selfId) {
-            return null;
-        }
-
-        $property = match ($type) {
-            'practices_at' => 'practicesAt',
-            'employee_of' => 'worksFor',
-            'affiliated_with' => 'affiliation',
-            'has_location' => 'subOrganization',
-            'location_of' => 'parentOrganization',
-            'has_provider' => 'employee',
-            default => null,
-        };
-
-        if ($property === null) {
-            return null;
-        }
-
-        $targetNode = is_array($graphNodes[$targetId] ?? null) ? $graphNodes[$targetId] : null;
-        $refId = trim((string) ($targetNode['schemaId'] ?? ''));
-        if ($refId === '') {
-            return null;
-        }
-
-        $ref = ['@id' => $refId];
-
-        $linkedType = self::linked_node_type($targetNode);
-        if ($linkedType !== null) {
-            $ref['@type'] = $linkedType;
-        }
-
-        $name = trim((string) ($targetNode['name'] ?? ''));
-        if ($name !== '') {
-            $ref['name'] = $name;
-        }
-        $url = trim((string) ($targetNode['url'] ?? ''));
-        if ($url !== '') {
-            $ref['url'] = $url;
-        }
-
-        return [
-            'property' => $property,
-            'target' => self::compact($ref),
-        ];
-    }
-
-    /**
-     * Approved empty-fallback Schema.org class per graph entityType.
-     * Matches ProviderTypeMap / PracticeTypeMap / OrganizationTypeMap empty defaults.
-     */
-
-    /**
-     * Resolve @type for a linked graph node from API schemaTypes, with approved fallbacks.
-     *
-     * @param array<string, mixed> $targetNode
-     * @return string|list<string>|null
-     */
-    public static function linked_node_type(array $targetNode): string|array|null
-    {
-        $schemaTypes = is_array($targetNode['schemaTypes'] ?? null) ? $targetNode['schemaTypes'] : [];
-        $schemaTypes = array_values(array_filter($schemaTypes, static fn ($t) => is_string($t) && $t !== ''));
-        $schemaTypes = self::filter_never_as_type($schemaTypes);
-        if ($schemaTypes === []) {
-            $entityType = trim((string) ($targetNode['entityType'] ?? ''));
-            $fallback = self::fallback_type_for_entity($entityType);
-            if ($fallback !== null) {
-                $schemaTypes = [$fallback];
-            }
-        }
-
-        if ($schemaTypes === []) {
-            return null;
-        }
-
-        return count($schemaTypes) === 1 ? $schemaTypes[0] : $schemaTypes;
-    }
-
-    public static function fallback_type_for_entity(string $entityType): ?string
-    {
-        return match ($entityType) {
-            'location' => 'LocalBusiness',
-            'provider' => 'Person',
-            'organization' => 'MedicalOrganization',
-            default => null,
-        };
-    }
-
-    /**
-     * @param array<string, mixed> $document
-     */
-    private static function json_ld_script(array $document): string
-    {
-        $document = self::compact($document);
-        if ($document === [] || ! isset($document['@context'])) {
+        if (! self::is_publishable_contract($payload)) {
             return '';
         }
 
-        $json = wp_json_encode($document, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE);
+        $document = $payload['schemaDocument'] ?? null;
+        if (! is_array($document) || ! isset($document['@graph']) || ! is_array($document['@graph'])) {
+            return '';
+        }
+
+        if (! self::page_url_matches($document)) {
+            return '';
+        }
+
+        $json = wp_json_encode(
+            $document,
+            JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        );
+
         if (! is_string($json) || $json === '') {
             return '';
         }
 
-        return '<script type="application/ld+json">' . $json . '</script>';
+        return '<script type="application/ld+json">' . $json . '</script>' . "\n";
     }
 
     /**
-     * @param array<string, mixed> $data
-     * @return array<string, mixed>
+     * @deprecated Shortcodes must not emit schema. Kept as empty for call-site safety.
+     * @param array<string, mixed> $provider
      */
-    private static function compact(array $data): array
+    public static function provider_json_ld(array $provider, ?array $theme = null): string
     {
-        $out = [];
+        unset($provider, $theme);
 
-        foreach ($data as $key => $value) {
-            if ($value === null) {
-                continue;
-            }
+        return '';
+    }
 
-            if (is_string($value)) {
-                $value = trim($value);
-                if ($value === '') {
-                    continue;
-                }
-                $out[$key] = $value;
-                continue;
-            }
+    /**
+     * @deprecated Shortcodes must not emit schema.
+     * @param array<string, mixed> $location
+     */
+    public static function location_json_ld(array $location, ?array $theme = null): string
+    {
+        unset($location, $theme);
 
-            if (! is_array($value)) {
-                $out[$key] = $value;
-                continue;
-            }
+        return '';
+    }
 
-            if ($value === []) {
-                continue;
-            }
+    /**
+     * @deprecated Shortcodes must not emit schema.
+     * @param array<string, mixed> $organization
+     */
+    public static function organization_json_ld(array $organization): string
+    {
+        unset($organization);
 
-            if (self::is_list($value)) {
-                $items = [];
-                foreach ($value as $item) {
-                    if (is_string($item)) {
-                        $item = trim($item);
-                        if ($item !== '') {
-                            $items[] = $item;
-                        }
-                        continue;
-                    }
-                    if (! is_array($item)) {
-                        $items[] = $item;
-                        continue;
-                    }
-                    $item = self::compact($item);
-                    if ($item !== [] && ! self::is_type_only($item)) {
-                        $items[] = $item;
-                    }
-                }
-                if ($items === []) {
-                    continue;
-                }
-                $out[$key] = count($items) === 1 ? $items[0] : $items;
-                continue;
-            }
+        return '';
+    }
 
-            $nested = self::compact($value);
-            if ($nested === [] || self::is_type_only($nested)) {
-                continue;
-            }
-            $out[$key] = $nested;
+    /**
+     * @deprecated Directory schema comes from API meta.schemaDocument via wp_head.
+     * @param list<array<string, mixed>> $items
+     */
+    public static function directory_json_ld(array $items, string $kind = 'provider', ?array $theme = null): string
+    {
+        unset($items, $kind, $theme);
+
+        return '';
+    }
+
+    public static function sitemap_image_url(?string $url): string
+    {
+        $url = trim((string) $url);
+        if ($url === '') {
+            return '';
         }
 
-        return $out;
+        $host = strtolower((string) (wp_parse_url($url, PHP_URL_HOST) ?? ''));
+        if ($host === 'cdn.sondy.io' || str_ends_with($host, '.cdn.sondy.io')) {
+            return $url;
+        }
+
+        return '';
     }
 
     /**
-     * @param array<mixed> $data
+     * @return array<string, mixed>|null
      */
-    private static function is_list(array $data): bool
+    private static function resolve_page_payload(): ?array
     {
-        return $data !== [] && array_keys($data) === range(0, count($data) - 1);
+        $client = new Powr_Dir_Api_Client();
+        $provider_page_id = (int) get_option('powr_detail_page_id', 0);
+        $location_page_id = (int) get_option('powr_location_listing_page_id', 0);
+        $provider_slug = sanitize_title((string) get_query_var(Powr_Dir_Rewrites::QUERY_VAR_PROVIDER));
+        $location_slug = sanitize_title((string) get_query_var(Powr_Dir_Rewrites::QUERY_VAR_LOCATION));
+        $on_provider = $provider_page_id > 0 && is_page($provider_page_id);
+        $on_location = $location_page_id > 0 && is_page($location_page_id);
+
+        if (! $client->is_configured()) {
+            if ($on_provider || $on_location) {
+                self::log_skip('reason=api_not_configured');
+            }
+
+            return null;
+        }
+
+        if ($on_provider && $provider_slug !== '') {
+            $raw = $client->get_provider($provider_slug);
+            if (is_wp_error($raw) || ! is_array($raw)) {
+                self::log_skip('reason=provider_payload_unavailable slug=' . $provider_slug);
+
+                return null;
+            }
+
+            return $raw;
+        }
+
+        if ($on_location && $location_slug !== '') {
+            $raw = $client->get_location($location_slug);
+            if (is_wp_error($raw) || ! is_array($raw)) {
+                self::log_skip('reason=location_payload_unavailable slug=' . $location_slug);
+
+                return null;
+            }
+
+            return $raw;
+        }
+
+        if ($on_provider && $provider_slug === '') {
+            $raw = $client->get_providers();
+            if (is_wp_error($raw) || ! is_array($raw)) {
+                self::log_skip('reason=provider_directory_payload_unavailable');
+
+                return null;
+            }
+
+            if (! is_array($raw['meta'] ?? null)) {
+                self::log_skip('reason=provider_directory_meta_missing');
+
+                return null;
+            }
+
+            return $raw['meta'];
+        }
+
+        if ($on_location && $location_slug === '') {
+            $raw = $client->get_locations();
+            if (is_wp_error($raw) || ! is_array($raw)) {
+                self::log_skip('reason=location_directory_payload_unavailable');
+
+                return null;
+            }
+            // Location list historically returns a bare list; prefer wrapped meta when present.
+            if (isset($raw['meta']) && is_array($raw['meta'])) {
+                return $raw['meta'];
+            }
+
+            self::log_skip('reason=location_directory_meta_missing');
+
+            return null;
+        }
+
+        return null;
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param array<string, mixed> $payload
      */
-    private static function is_type_only(array $data): bool
+    private static function is_publishable_contract(array $payload): bool
     {
-        return count($data) === 1 && isset($data['@type']);
+        $contract = (int) ($payload['schemaContract'] ?? 0);
+        if ($contract < 2) {
+            return false;
+        }
+
+        return (bool) ($payload['publishable'] ?? false);
     }
+
     /**
-     * Drop known Schema.org value-types that must never appear in @type.
-     * Does not invent replacements — if nothing remains, caller emits no node.
+     * Validation only: emit nothing when the request URL disagrees with WebPage.url.
      *
-     * @param list<string> $types
-     * @return list<string>
+     * @param array<string, mixed> $document
      */
-    public static function filter_never_as_type(array $types): array
+    private static function page_url_matches(array $document): bool
     {
-        $never = ['PostalAddress', 'GeoCoordinates'];
+        $graph = $document['@graph'] ?? null;
+        if (! is_array($graph)) {
+            return false;
+        }
 
-        return array_values(array_filter(
-            $types,
-            static fn ($t) => is_string($t) && $t !== '' && ! in_array($t, $never, true)
-        ));
+        $pageUrl = null;
+        foreach ($graph as $node) {
+            if (! is_array($node)) {
+                continue;
+            }
+            $type = $node['@type'] ?? null;
+            $types = is_array($type) ? $type : [$type];
+            if (in_array('WebPage', $types, true) || in_array('CollectionPage', $types, true)) {
+                $pageUrl = isset($node['url']) ? (string) $node['url'] : null;
+                break;
+            }
+        }
+
+        if ($pageUrl === null || $pageUrl === '') {
+            return true;
+        }
+
+        $request = home_url(add_query_arg([]));
+        $reqHost = strtolower((string) (wp_parse_url($request, PHP_URL_HOST) ?? ''));
+        $reqPath = rtrim((string) (wp_parse_url($request, PHP_URL_PATH) ?? ''), '/');
+        $docHost = strtolower((string) (wp_parse_url($pageUrl, PHP_URL_HOST) ?? ''));
+        $docPath = rtrim((string) (wp_parse_url($pageUrl, PHP_URL_PATH) ?? ''), '/');
+
+        if ($reqHost === '' || $docHost === '') {
+            return true;
+        }
+
+        // Cannot reliably validate without a request path (e.g. CLI / incomplete WP bootstrap).
+        if ($reqPath === '') {
+            return true;
+        }
+
+        return $reqHost === $docHost && $reqPath === $docPath;
     }
 
+    /**
+     * Admin-only HTML comment diagnostics (?powr_schema_debug=1).
+     * Never prints tokens or full schemaDocument.
+     */
+    private static function schema_debug_enabled(): bool
+    {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only diagnostic flag
+        if (! isset($_GET['powr_schema_debug'])) {
+            return false;
+        }
+
+        return function_exists('current_user_can') && current_user_can('manage_options');
+    }
+
+    private static function maybe_debug(string $message): void
+    {
+        if (! self::schema_debug_enabled()) {
+            return;
+        }
+
+        echo '<!-- sondy-schema-debug: ' . esc_html($message) . " -->\n";
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    private static function maybe_debug_payload_gates(array $payload): void
+    {
+        if (! self::schema_debug_enabled()) {
+            return;
+        }
+
+        $contract = (int) ($payload['schemaContract'] ?? 0);
+        $publishable = (bool) ($payload['publishable'] ?? false);
+        $document = $payload['schemaDocument'] ?? null;
+        $hasDoc = is_array($document);
+        $hasGraph = $hasDoc && isset($document['@graph']) && is_array($document['@graph']);
+        $urlOk = $hasDoc ? self::page_url_matches($document) : false;
+        $errors = $payload['publishErrors'] ?? [];
+        $errorList = is_array($errors) ? implode(',', array_map('strval', $errors)) : '';
+
+        $msg = sprintf(
+            'gates contract=%d publishable=%s document=%s graph=%s url_match=%s publishErrors=%s',
+            $contract,
+            $publishable ? 'true' : 'false',
+            $hasDoc ? 'yes' : 'no',
+            $hasGraph ? 'yes' : 'no',
+            $urlOk ? 'true' : 'false',
+            $errorList !== '' ? $errorList : '(none)'
+        );
+
+        self::maybe_debug($msg);
+    }
 }
