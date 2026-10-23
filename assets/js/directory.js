@@ -786,14 +786,8 @@
     }
   }
 
-  function buildMenu(selectEl, options, filterKey, labelPrefix) {
-    var menu = selectEl.querySelector('.pd-select__menu');
-    var controlValue = selectEl.querySelector('.pd-select__value');
-    if (!menu || !controlValue) {
-      return;
-    }
-
-    menu.innerHTML =
+  function optionMarkup(options, labelPrefix) {
+    return (
       '<div class="pd-select__option" data-value="">' +
       escapeHtml(labelPrefix) +
       '</div>' +
@@ -807,13 +801,104 @@
             '</div>'
           );
         })
-        .join('');
+        .join('')
+    );
+  }
 
-    menu.addEventListener('click', function (e) {
-      var opt = e.target.closest('.pd-select__option');
-      if (!opt) {
+  function filterSpecialtyOptions(menu) {
+    var input = menu.querySelector('.pd-select__search-input');
+    var empty = menu.querySelector('.pd-select__empty');
+    if (!input) {
+      return;
+    }
+
+    var query = input.value.trim().toLowerCase();
+    var visible = 0;
+    menu.querySelectorAll('.pd-select__option').forEach(function (option) {
+      var value = option.getAttribute('data-value') || '';
+      var matches =
+        query === '' ||
+        (value !== '' && option.textContent.toLowerCase().indexOf(query) !== -1);
+      option.hidden = !matches;
+      if (matches && value !== '') {
+        visible += 1;
+      }
+    });
+    if (empty) {
+      empty.hidden = query === '' || visible > 0;
+    }
+  }
+
+  function resetSpecialtySearch(selectEl) {
+    var menu = selectEl.querySelector('.pd-select__menu');
+    var input = menu && menu.querySelector('.pd-select__search-input');
+    if (!input) {
+      return;
+    }
+    input.value = '';
+    filterSpecialtyOptions(menu);
+  }
+
+  function bindSpecialtySearch(menu, selectOption) {
+    var input = menu.querySelector('.pd-select__search-input');
+    if (!input) {
+      return;
+    }
+
+    input.addEventListener('click', function (e) {
+      e.stopPropagation();
+    });
+    input.addEventListener('input', function () {
+      filterSpecialtyOptions(menu);
+    });
+    input.addEventListener('keydown', function (e) {
+      e.stopPropagation();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeAllSelects();
         return;
       }
+      if (e.key !== 'Enter') {
+        return;
+      }
+      e.preventDefault();
+      var match = null;
+      menu.querySelectorAll('.pd-select__option').forEach(function (option) {
+        if (match || option.hidden || (option.getAttribute('data-value') || '') === '') {
+          return;
+        }
+        match = option;
+      });
+      if (match) {
+        selectOption(match);
+      }
+    });
+  }
+
+  function buildMenu(selectEl, options, filterKey, labelPrefix) {
+    var menu = selectEl.querySelector('.pd-select__menu');
+    var controlValue = selectEl.querySelector('.pd-select__value');
+    if (!menu || !controlValue) {
+      return;
+    }
+
+    var optionHtml = optionMarkup(options, labelPrefix);
+    var searchable = filterKey === 'specialty';
+    if (searchable) {
+      menu.classList.add('pd-select__menu--searchable');
+      menu.innerHTML =
+        '<div class="pd-select__search">' +
+        '<input class="pd-select__search-input" type="search" placeholder="Search specialties" aria-label="Search specialties" autocomplete="off" />' +
+        '</div>' +
+        '<div class="pd-select__options">' +
+        optionHtml +
+        '</div>' +
+        '<div class="pd-select__empty" hidden>No specialties found</div>';
+    } else {
+      menu.innerHTML = optionHtml;
+    }
+
+    function selectOption(opt) {
       var val = opt.getAttribute('data-value') || '';
       if (filterKey === 'accepting') {
         state.accepting = val === '' ? null : val === 'Yes';
@@ -828,12 +913,25 @@
       resetPage();
       render();
       updateClearFiltersBtn();
+    }
+
+    menu.addEventListener('click', function (e) {
+      var opt = e.target.closest('.pd-select__option');
+      if (!opt || opt.hidden) {
+        return;
+      }
+      selectOption(opt);
     });
+
+    if (searchable) {
+      bindSpecialtySearch(menu, selectOption);
+    }
   }
 
   function closeAllSelects() {
     qsa('.pd-select.is-open').forEach(function (s) {
       s.classList.remove('is-open');
+      resetSpecialtySearch(s);
     });
   }
 
@@ -904,6 +1002,10 @@
           closeAllSelects();
           if (!wasOpen) {
             sel.classList.add('is-open');
+            var searchInput = sel.querySelector('.pd-select__search-input');
+            if (searchInput) {
+              searchInput.focus();
+            }
           }
           e.stopPropagation();
         });

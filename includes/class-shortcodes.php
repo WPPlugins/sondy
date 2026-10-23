@@ -897,7 +897,7 @@ class Powr_Dir_Shortcodes
 
             $simplified = (int) get_option('powr_small_practice_mode', 0) === 1
 
-                && $location_count > 1
+                && $location_count >= 1
 
                 && $location_count <= $location_simplify_max;
 

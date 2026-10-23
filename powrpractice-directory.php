@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Sondy
  * Description:       Sondy provider and location directory shortcodes, powered by the Sondy API.
- * Version:           1.9.8
+ * Version:           1.9.9
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Sondy
@@ -17,7 +17,7 @@ if (! defined('ABSPATH')) {
     exit;
 }
 
-define('POWR_DIR_VERSION', '1.9.8');
+define('POWR_DIR_VERSION', '1.9.9');
 define('POWR_DIR_FILE', __FILE__);
 define('POWR_DIR_PATH', plugin_dir_path(__FILE__));
 define('POWR_DIR_URL', plugin_dir_url(__FILE__));
@@ -83,10 +83,31 @@ function powr_dir_deactivate(): void
 }
 register_deactivation_hook(__FILE__, 'powr_dir_deactivate');
 
+/**
+ * After an SVN/auto update, clear cached API responses and any object
+ * cache so sites start serving the new code's output immediately instead
+ * of stale data left over from before the update.
+ */
+function powr_dir_maybe_clear_cache_after_update(): void
+{
+    if (get_option('powr_dir_installed_version') === POWR_DIR_VERSION) {
+        return;
+    }
+
+    Powr_Dir_Api_Client::clear_cache();
+
+    if (function_exists('opcache_reset')) {
+        opcache_reset();
+    }
+
+    update_option('powr_dir_installed_version', POWR_DIR_VERSION, false);
+}
+
 add_action('plugins_loaded', static function (): void {
     Powr_Dir_Settings_Page::init();
     Powr_Dir_Rewrites::init();
     Powr_Dir_Seo::init();
     Powr_Dir_Schema::init();
     Powr_Dir_Shortcodes::init();
+    powr_dir_maybe_clear_cache_after_update();
 });

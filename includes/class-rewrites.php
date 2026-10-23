@@ -188,13 +188,17 @@ class Powr_Dir_Rewrites
             return;
         }
 
-        $page_id = (int) get_option('powr_location_listing_page_id', 0);
-        if ($page_id <= 0 || ! is_page($page_id)) {
+        // Already on /locations/{slug}/ — do not loop.
+        if (sanitize_title((string) get_query_var(self::QUERY_VAR_LOCATION)) !== '') {
             return;
         }
 
-        // Already on /locations/{slug}/ — do not loop.
-        if (sanitize_title((string) get_query_var(self::QUERY_VAR_LOCATION)) !== '') {
+        if (! self::is_location_listing_page()) {
+            return;
+        }
+
+        $page_id = (int) get_queried_object_id();
+        if ($page_id <= 0) {
             return;
         }
 
@@ -225,6 +229,27 @@ class Powr_Dir_Rewrites
 
         wp_safe_redirect($target, 301);
         exit;
+    }
+
+    /**
+     * Configured Location Page, or any page whose content embeds the listing shortcode.
+     */
+    private static function is_location_listing_page(): bool
+    {
+        if (! is_page()) {
+            return false;
+        }
+
+        $page_id = (int) get_queried_object_id();
+        $configured = (int) get_option('powr_location_listing_page_id', 0);
+        if ($configured > 0 && $page_id === $configured) {
+            return true;
+        }
+
+        $content = (string) get_post_field('post_content', $page_id);
+
+        return has_shortcode($content, 'powr_locations')
+            || has_shortcode($content, 'powr_location_directory');
     }
 
     /**

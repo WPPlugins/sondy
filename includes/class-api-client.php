@@ -32,6 +32,28 @@ class Powr_Dir_Api_Client
     }
 
     /**
+     * Drop every cached API response. Used after a plugin update so sites
+     * don't keep serving stale data from before the update for up to
+     * CACHE_TTL seconds.
+     */
+    public static function clear_cache(): void
+    {
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one-off cleanup after update.
+        $wpdb->query(
+            $wpdb->prepare(
+                "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
+                $wpdb->esc_like('_transient_powr_api_') . '%',
+                $wpdb->esc_like('_transient_timeout_powr_api_') . '%'
+            )
+        );
+
+        if (function_exists('wp_cache_flush')) {
+            wp_cache_flush();
+        }
+    }
+
+    /**
      * @param array<string, mixed> $args
      * @return array{data: list<array<string, mixed>>, meta: array<string, mixed>}|WP_Error
      */

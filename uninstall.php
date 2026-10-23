@@ -16,6 +16,7 @@ $powr_dir_options = [
     'powr_provider_simplify_max',
     'powr_location_simplify_max',
     'powr_dir_rules_version',
+    'powr_dir_installed_version',
     'powr_dir_service_links',
 ];
 

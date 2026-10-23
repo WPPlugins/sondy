@@ -4,7 +4,7 @@ Tags: directory, providers, locations, healthcare, schema
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.9.8
+Stable tag: 1.9.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -93,6 +93,9 @@ When a provider has an introduction video from YouTube or Vimeo, the video is em
 * Vimeo terms: https://vimeo.com/terms – privacy: https://vimeo.com/privacy
 
 == Changelog ==
+
+= 1.9.9 =
+* Clear cached API responses and object cache automatically after an update, so sites don't keep showing pre-update data/behavior.
 
 = 1.9.8 =
 * Sitemap: include every location, not only providers.
