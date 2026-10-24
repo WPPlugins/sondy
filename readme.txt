@@ -4,7 +4,7 @@ Tags: directory, providers, locations, healthcare, schema
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.9.9
+Stable tag: 1.10.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -94,8 +94,11 @@ When a provider has an introduction video from YouTube or Vimeo, the video is em
 
 == Changelog ==
 
+= 1.10.0 =
+* Maintenance release so sites already on 1.9.9 receive this update (SVN tags are immutable; the version had to move forward to trigger the update check).
+
 = 1.9.9 =
-* Clear cached API responses and object cache automatically after an update, so sites don't keep showing pre-update data/behavior.
+* Directory: print provider and location data with the shortcode so the listing keeps its cards when a page builder drops the script data.
 
 = 1.9.8 =
 * Sitemap: include every location, not only providers.

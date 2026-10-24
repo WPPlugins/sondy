@@ -187,7 +187,14 @@ $icon_check = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" strok
               $p = is_array($p) ? $p : [];
               $p_name = (string) ($p['name'] ?? '');
               $p_photo = (string) ($p['photo'] ?? '');
-              $p_specialty = (string) ($p['specialty'] ?? '');
+              $p_specialty_raw = $p['specialty'] ?? '';
+              $p_specialty = is_array($p_specialty_raw)
+                ? implode(' · ', array_filter(array_map(static function ($item) {
+                    return trim((string) $item);
+                }, $p_specialty_raw), static function ($item) {
+                    return $item !== '';
+                }))
+                : (string) $p_specialty_raw;
               $p_accepting = ! empty($p['accepting']);
               $p_accepting_condition = trim((string) ($p['acceptingCondition'] ?? ''));
               $p_url = (string) ($p['profileUrl'] ?? '#');

@@ -566,7 +566,11 @@ class Powr_Dir_Shortcodes
 
 
 
-            return self::page_loader_html(false) . self::wrap_shadow((string) ob_get_clean(), ['pd-global.css', 'pd-directory.css'], $theme);
+            return self::page_loader_html(false)
+
+                . self::wrap_shadow((string) ob_get_clean(), ['pd-global.css', 'pd-directory.css'], $theme)
+
+                . self::inline_js_var('powrDirData', self::$directory_js_data);
 
         } catch (Throwable $e) {
 
@@ -707,6 +711,44 @@ class Powr_Dir_Shortcodes
             && $provider_count > 1
 
             && $provider_count <= (int) get_option('powr_provider_simplify_max', 3);
+
+    }
+
+
+
+    /**
+
+     * Printed with the shortcode. Page builders drop wp_localize_script output.
+
+     *
+
+     * @param array<string, mixed> $data
+
+     */
+
+    private static function inline_js_var(string $name, array $data): string
+
+    {
+
+        if ($name !== 'powrDirData' && $name !== 'powrLocData') {
+
+            return '';
+
+        }
+
+
+
+        $json = wp_json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP);
+
+        if (! is_string($json)) {
+
+            return '';
+
+        }
+
+
+
+        return '<script>window.' . $name . '=' . $json . ';</script>';
 
     }
 
@@ -945,7 +987,9 @@ class Powr_Dir_Shortcodes
 
 
 
-            return self::wrap_shadow((string) ob_get_clean(), ['pd-global.css', 'pd-location.css'], $theme);
+            return self::wrap_shadow((string) ob_get_clean(), ['pd-global.css', 'pd-location.css'], $theme)
+
+                . self::inline_js_var('powrLocData', self::$location_js_data);
 
         } catch (Throwable $e) {
 
@@ -2309,7 +2353,7 @@ class Powr_Dir_Shortcodes
 
                 'slug' => $slug,
 
-                'specialty' => (string) ($p['specialty'] ?? ''),
+                'specialty' => self::specialty_display($p['specialty'] ?? ''),
 
                 'accepting' => ! empty($p['accepting']),
 
@@ -2615,6 +2659,31 @@ class Powr_Dir_Shortcodes
 
         )));
 
+    }
+
+
+
+    /**
+     * Location cards show one line. An array stays whole so a comma inside a name is not a separator.
+     *
+     * @param mixed $value
+     */
+    private static function specialty_display($value): string
+    {
+        if (is_array($value)) {
+            $parts = array_values(array_filter(array_map(
+                static function ($item) {
+                    return trim((string) $item);
+                },
+                $value
+            ), static function ($item) {
+                return $item !== '';
+            }));
+
+            return implode(' · ', $parts);
+        }
+
+        return trim((string) $value);
     }
 
 

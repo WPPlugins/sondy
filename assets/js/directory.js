@@ -749,6 +749,14 @@
     });
   }
 
+  function keepServerCards() {
+    if (window.powrDirData) {
+      return false;
+    }
+    var resultsEl = byId('pdResults');
+    return !!(resultsEl && resultsEl.querySelector('.provider-card'));
+  }
+
   function render() {
     if (isPrinting) {
       return;
@@ -757,6 +765,10 @@
     var resultsEl = byId('pdResults');
     var countEl = byId('pdResultsCount');
     if (!resultsEl) {
+      return;
+    }
+
+    if (keepServerCards()) {
       return;
     }
 
@@ -1091,6 +1103,11 @@
   function boot() {
     root = getRoot();
     if (!byId('pdResults')) {
+      return;
+    }
+    if (keepServerCards()) {
+      bindProfileNavigation();
+      bindPrintTitle();
       return;
     }
     if (!SIMPLIFIED) {
