@@ -37,7 +37,6 @@ $associations = is_array($provider['associations'] ?? null) ? $provider['associa
 $awards = is_array($provider['awards'] ?? null) ? $provider['awards'] : [];
 $custom_tabs = is_array($provider['customTabs'] ?? null) ? $provider['customTabs'] : [];
 $locations = is_array($provider['locations'] ?? null) ? $provider['locations'] : [];
-$insurance = is_array($provider['insurance'] ?? null) ? $provider['insurance'] : [];
 $interests = (string) ($provider['interests'] ?? '');
 $hours = is_array($provider['hours'] ?? null) ? $provider['hours'] : [];
 $holiday_hours = trim((string) ($provider['holidayHours'] ?? ''));
@@ -371,19 +370,6 @@ $icon_close = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" strok
                     </div>
                   <?php endforeach; ?>
                 </div>
-              <?php endforeach; ?>
-            </div>
-          </section>
-        <?php endif; ?>
-
-        <?php if ($insurance !== []) : ?>
-          <section class="pd-panel">
-            <div class="pd-panel__header">
-              <h2 class="pd-panel__title">Insurance Accepted</h2>
-            </div>
-            <div class="pd-chip-grid pd-chip-grid--fixed">
-              <?php foreach ($insurance as $plan) : ?>
-                <span class="pd-chip"><?php echo esc_html((string) $plan); ?></span>
               <?php endforeach; ?>
             </div>
           </section>

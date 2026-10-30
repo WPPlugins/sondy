@@ -1424,7 +1424,7 @@ class Powr_Dir_Seo
             if (! empty($e['videoVisits'])) {
                 $sentences[] = __('Telehealth visits available.', 'sondy');
             }
-            $sentences[] = __('View locations, insurance and hours, and book an appointment.', 'sondy');
+            $sentences[] = __('View locations and hours, and book an appointment.', 'sondy');
         } else {
             $address = implode(', ', array_filter(array_map('strval', (array) ($e['address'] ?? []))));
             /* translators: 1: location name, 2: street address */
@@ -1442,7 +1442,7 @@ class Powr_Dir_Seo
                 $sentences[] = sprintf(_n('%d provider at this location.', '%d providers at this location.', $count, 'sondy'), $count);
             }
 
-            $sentences[] = __('Hours, directions, insurance and appointments.', 'sondy');
+            $sentences[] = __('Hours, directions, and appointments.', 'sondy');
         }
 
         return self::pack_sentences($sentences);

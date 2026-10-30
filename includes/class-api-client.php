@@ -145,7 +145,6 @@ class Powr_Dir_Api_Client
      *   specialties: list<string>,
      *   languages: list<string>,
      *   genders: list<string>,
-     *   insurances: list<string>,
      *   locationTypes: list<string>,
      *   cities: list<string>,
      *   locationServices: list<string>
@@ -165,7 +164,6 @@ class Powr_Dir_Api_Client
             'specialties' => is_array($body['specialties'] ?? null) ? $body['specialties'] : [],
             'languages' => is_array($body['languages'] ?? null) ? $body['languages'] : [],
             'genders' => is_array($body['genders'] ?? null) ? $body['genders'] : [],
-            'insurances' => is_array($body['insurances'] ?? null) ? $body['insurances'] : [],
             'locationTypes' => is_array($body['locationTypes'] ?? null) ? $body['locationTypes'] : [],
             'cities' => is_array($body['cities'] ?? null) ? $body['cities'] : [],
             'locationServices' => is_array($body['locationServices'] ?? null) ? $body['locationServices'] : [],

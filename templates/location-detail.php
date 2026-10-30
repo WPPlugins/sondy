@@ -30,7 +30,6 @@ $email = (string) ($location['email'] ?? '');
 $map_embed = (string) ($location['mapEmbedUrl'] ?? '');
 $directions_url = (string) ($location['directionsUrl'] ?? '#');
 $booking_url = (string) ($location['bookingUrl'] ?? '');
-$insurance = is_array($location['insurance'] ?? null) ? $location['insurance'] : [];
 $payment_methods = is_array($location['paymentMethods'] ?? null) ? $location['paymentMethods'] : [];
 $phones = Powr_Dir_Phone::normalize_list($location['phones'] ?? null, $phone_raw);
 $address_note = trim((string) ($location['addressNote'] ?? ''));
@@ -286,19 +285,6 @@ $icon_check = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" strok
           <?php endif; ?>
           <a href="<?php echo esc_url($directions_url); ?>" class="pd-btn pd-btn--primary pd-btn--block" style="margin-top:20px;" target="_blank" rel="noopener">Get Directions</a>
         </section>
-        <?php endif; ?>
-
-        <?php if ($insurance !== []) : ?>
-          <section class="pd-panel">
-            <div class="pd-panel__header">
-              <h2 class="pd-panel__title">Insurance Accepted</h2>
-            </div>
-            <div class="pd-chip-grid pd-chip-grid--fixed">
-              <?php foreach ($insurance as $plan) : ?>
-                <span class="pd-chip"><?php echo esc_html((string) $plan); ?></span>
-              <?php endforeach; ?>
-            </div>
-          </section>
         <?php endif; ?>
 
         <?php if ($payment_methods !== []) : ?>

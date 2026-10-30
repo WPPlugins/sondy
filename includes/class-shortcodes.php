@@ -438,8 +438,6 @@ class Powr_Dir_Shortcodes
 
                     'genders' => [],
 
-                    'insurances' => [],
-
                 ];
 
             }
@@ -2303,8 +2301,6 @@ class Powr_Dir_Shortcodes
 
             'holidayHours' => trim((string) ($row['holidayHours'] ?? '')),
 
-            'insurance' => self::to_string_list($row['insurance'] ?? []),
-
             'metaTitle' => trim((string) ($row['metaTitle'] ?? '')),
 
             'metaDescription' => trim((string) ($row['metaDescription'] ?? '')),
@@ -2488,8 +2484,6 @@ class Powr_Dir_Shortcodes
             'directionsUrl' => $directions_url,
 
             'bookingUrl' => (string) ($row['bookingUrl'] ?? ''),
-
-            'insurance' => self::to_string_list($row['insurance'] ?? []),
 
             'paymentMethods' => self::normalize_payment_methods($row['paymentMethods'] ?? []),
 
