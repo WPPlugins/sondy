@@ -12,8 +12,21 @@ if (! defined('ABSPATH')) {
 
 $name = (string) ($provider['name'] ?? '');
 $credentials = (string) ($provider['credentials'] ?? '');
-$photo = (string) ($provider['photo'] ?? '');
-$specialties = is_array($provider['specialties'] ?? null) ? $provider['specialties'] : [];
+$photo = Powr_Dir_Directory_Html::display_provider_photo(
+    (string) ($provider['photo'] ?? ''),
+    (string) ($provider['gender'] ?? '')
+);
+$specialties = array_values(array_filter(array_map(static function ($item): string {
+    return trim((string) $item);
+}, is_array($provider['specialties'] ?? null) ? $provider['specialties'] : []), static function (string $item): bool {
+    return $item !== '';
+}));
+$primary_specialty = trim((string) ($provider['primarySpecialty'] ?? ''));
+$secondary_specialty = trim((string) ($provider['secondarySpecialty'] ?? ''));
+$subtitle_specialties = array_values(array_filter(
+    [$primary_specialty, $secondary_specialty],
+    static fn (string $label): bool => $label !== '',
+));
 $languages = is_array($provider['languages'] ?? null) ? $provider['languages'] : [];
 $phone_raw = (string) ($provider['schedulePhone'] ?? '');
 $booking_url = (string) ($provider['bookingUrl'] ?? '');
@@ -37,6 +50,7 @@ $associations = is_array($provider['associations'] ?? null) ? $provider['associa
 $awards = is_array($provider['awards'] ?? null) ? $provider['awards'] : [];
 $custom_tabs = is_array($provider['customTabs'] ?? null) ? $provider['customTabs'] : [];
 $locations = is_array($provider['locations'] ?? null) ? $provider['locations'] : [];
+$social_links_html = Powr_Dir_Directory_Html::social_links($provider);
 $interests = (string) ($provider['interests'] ?? '');
 $hours = is_array($provider['hours'] ?? null) ? $provider['hours'] : [];
 $holiday_hours = trim((string) ($provider['holidayHours'] ?? ''));
@@ -92,7 +106,9 @@ $icon_close = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" strok
                 <span class="pd-profile-hero__credentials"><?php echo esc_html($credentials); ?></span>
               <?php endif; ?>
             </h1>
-            <p class="pd-profile-hero__specialty"><?php echo esc_html(implode(' · ', $specialties)); ?></p>
+            <?php if ($subtitle_specialties !== []) : ?>
+              <p class="pd-profile-hero__specialty"><?php echo esc_html(implode(', ', $subtitle_specialties)); ?></p>
+            <?php endif; ?>
             <div class="pd-profile-hero__tags">
               <?php if ($video) : ?>
                 <span class="pd-badge pd-badge--pill-outline"><?php echo $icon_video; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> Telehealth</span>
@@ -162,28 +178,56 @@ $icon_close = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" strok
           </div>
         </section>
 
+        <?php if ($specialties !== []) : ?>
+          <section class="pd-panel">
+            <div class="pd-panel__header">
+              <h2 class="pd-panel__title">Specialties</h2>
+            </div>
+            <div class="pd-chip-grid">
+              <?php foreach ($specialties as $specialty) : ?>
+                <?php echo wp_kses_post(Powr_Dir_Directory_Html::chip_for_label((string) $specialty)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+              <?php endforeach; ?>
+            </div>
+          </section>
+        <?php endif; ?>
+
         <?php if ($has_specialties_section) : ?>
           <section class="pd-panel">
             <div class="pd-panel__header">
-              <h2 class="pd-panel__title">Clinical Services & Interest</h2>
+              <h2 class="pd-panel__title">Services</h2>
             </div>
             <?php if ($conditions_treated !== '') : ?>
+              <?php $conditions_treated_chips = Powr_Dir_Directory_Html::chip_list_items($conditions_treated); ?>
               <h3 class="pd-panel__group-title">Conditions Treated</h3>
-              <div class="pd-about pd-conditions-treated">
-                <?php echo wp_kses_post(Powr_Dir_Directory_Html::link_list_items($conditions_treated)); ?>
-              </div>
+              <?php if ($conditions_treated_chips !== '') : ?>
+                <?php echo wp_kses_post($conditions_treated_chips); ?>
+              <?php else : ?>
+                <div class="pd-about pd-conditions-treated">
+                  <?php echo wp_kses_post(Powr_Dir_Directory_Html::link_list_items($conditions_treated)); ?>
+                </div>
+              <?php endif; ?>
             <?php endif; ?>
             <?php if ($services_offered !== '') : ?>
+              <?php $services_offered_chips = Powr_Dir_Directory_Html::chip_list_items($services_offered); ?>
               <h3 class="pd-panel__group-title">Services Offered</h3>
-              <div class="pd-about pd-conditions-treated">
-                <?php echo wp_kses_post(Powr_Dir_Directory_Html::link_list_items($services_offered)); ?>
-              </div>
+              <?php if ($services_offered_chips !== '') : ?>
+                <?php echo wp_kses_post($services_offered_chips); ?>
+              <?php else : ?>
+                <div class="pd-about pd-conditions-treated">
+                  <?php echo wp_kses_post(Powr_Dir_Directory_Html::link_list_items($services_offered)); ?>
+                </div>
+              <?php endif; ?>
             <?php endif; ?>
             <?php if ($procedures !== '') : ?>
+              <?php $procedures_chips = Powr_Dir_Directory_Html::chip_list_items($procedures); ?>
               <h3 class="pd-panel__group-title">Procedures Performed</h3>
-              <div class="pd-about pd-conditions-treated">
-                <?php echo wp_kses_post(Powr_Dir_Directory_Html::link_list_items($procedures)); ?>
-              </div>
+              <?php if ($procedures_chips !== '') : ?>
+                <?php echo wp_kses_post($procedures_chips); ?>
+              <?php else : ?>
+                <div class="pd-about pd-conditions-treated">
+                  <?php echo wp_kses_post(Powr_Dir_Directory_Html::link_list_items($procedures)); ?>
+                </div>
+              <?php endif; ?>
             <?php endif; ?>
           </section>
         <?php endif; ?>
@@ -375,9 +419,17 @@ $icon_close = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" strok
           </section>
         <?php endif; ?>
 
-      
+        <?php if ($social_links_html !== '') : ?>
+          <section class="pd-panel">
+            <div class="pd-panel__header">
+              <h2 class="pd-panel__title">Social Channels</h2>
+            </div>
+            <?php echo $social_links_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+          </section>
+        <?php endif; ?>
       </div>
     </div>
+    <?php echo Powr_Dir_Directory_Html::debug_social_links($provider); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
   </div>
 
   <?php if ($video_can_embed) : ?>

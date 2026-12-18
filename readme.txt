@@ -4,7 +4,7 @@ Tags: directory, providers, locations, healthcare, schema
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.10.1
+Stable tag: 1.10.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -93,6 +93,24 @@ When a provider has an introduction video from YouTube or Vimeo, the video is em
 * Vimeo terms: https://vimeo.com/terms – privacy: https://vimeo.com/privacy
 
 == Changelog ==
+
+= 1.10.6 =
+* Provider and location pages: a "Social Channels" sidebar panel shows the provider's or location's social links, when present.
+* Specialties and Services badges: a hover state previews the link-ready appearance badges will have once linked.
+
+= 1.10.5 =
+* Provider pages: the "Clinical Services & Interest" section is now titled "Services", and its conditions treated, services offered and procedures performed show as chips (matching the Specialties chips) instead of a bulleted list.
+* Location pages: the "Services & Specialties Offered" section is now titled "Specialties".
+
+= 1.10.4 =
+* Location pages: one "Services & Specialties Offered" section again, with the location's services, specialties and other saved labels (replaces the separate "Specialties" and "Also listed" sections).
+
+= 1.10.3 =
+* Provider pages: the specialty line under the name shows again (primary and secondary specialty).
+* Location pages: the "Specialties" and "Also listed" sections show again. The data reached the plugin but was not passed on to the page.
+
+= 1.10.2 =
+* Location pages: the <title> uses the title Sondy sends (pageTitle): {Location} | {Organization} | {City} {ST}, the same text as the schema WebPage.name.
 
 = 1.10.1 =
 * Hide insurance on provider and location pages until that feature is ready. Saved insurance data is unchanged.

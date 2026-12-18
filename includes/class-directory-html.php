@@ -23,6 +23,7 @@ final class Powr_Dir_Directory_Html
     private const ICON_PHONE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.362 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.338 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
     private const ICON_CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>';
     private const ICON_VIDEO = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="2"/><polygon points="23 7 16 12 23 17 23 7"/></svg>';
+    private const ICON_SOCIAL_DEFAULT = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 0 20 15.3 15.3 0 0 1 0-20z"/></svg>';
 
     /**
      * @param list<array<string, mixed>> $providers Output of normalize_directory_provider().
@@ -54,13 +55,7 @@ final class Powr_Dir_Directory_Html
      */
     public static function link_list_items(string $html): string
     {
-        $map = [];
-        foreach (preg_split('/\r\n|\r|\n/', (string) get_option('powr_dir_service_links', '')) ?: [] as $line) {
-            $parts = array_map('trim', explode('|', $line, 2));
-            if (count($parts) === 2 && $parts[0] !== '' && $parts[1] !== '') {
-                $map[self::match_key($parts[0])] = $parts[1];
-            }
-        }
+        $map = self::service_links_map();
 
         if ($map === [] || stripos($html, '<li') === false) {
             return $html;
@@ -74,6 +69,78 @@ final class Powr_Dir_Directory_Html
 
             return '<li' . $m[1] . '><a href="' . esc_url($map[$key]) . '">' . $m[2] . '</a></li>';
         }, $html);
+    }
+
+    /**
+     * Render each <li> of a saved rich-text list (conditions treated,
+     * services offered, procedures performed) as a .pd-chip, same look as
+     * the Specialties chips. Items that match a "Service & Condition Links"
+     * label link to that page; the rest render as plain chips.
+     */
+    public static function chip_list_items(string $html): string
+    {
+        if (stripos($html, '<li') === false) {
+            return '';
+        }
+
+        $map = self::service_links_map();
+        $chips = '';
+
+        preg_match_all('#<li(?:\s[^>]*)?>(.*?)</li>#is', $html, $matches);
+        foreach ($matches[1] as $item) {
+            if (preg_match('#<a[^>]*href="([^"]*)"[^>]*>(.*?)</a>#is', $item, $link_match)) {
+                $label = trim(wp_strip_all_tags($link_match[2]));
+                if ($label === '') {
+                    continue;
+                }
+                $chips .= '<a class="pd-chip" href="' . esc_url($link_match[1]) . '">' . esc_html($label) . '</a>';
+                continue;
+            }
+
+            $chips .= self::chip_for_label(trim(wp_strip_all_tags($item)), $map);
+        }
+
+        return $chips !== '' ? '<div class="pd-chip-grid">' . $chips . '</div>' : '';
+    }
+
+    /**
+     * One Specialties/Services chip: a clickable .pd-chip link when the label
+     * matches a "Service & Condition Links" mapping, otherwise a plain,
+     * visually "not linked yet" .pd-chip span.
+     *
+     * @param array<string, string>|null $map Pass the already-loaded map when rendering many chips in a loop.
+     */
+    public static function chip_for_label(string $label, ?array $map = null): string
+    {
+        $label = trim($label);
+        if ($label === '') {
+            return '';
+        }
+
+        $map ??= self::service_links_map();
+        $key = self::match_key(html_entity_decode($label, ENT_QUOTES, 'UTF-8'));
+
+        if (isset($map[$key])) {
+            return '<a class="pd-chip" href="' . esc_url($map[$key]) . '">' . esc_html($label) . '</a>';
+        }
+
+        return '<span class="pd-chip" title="Link coming soon">' . esc_html($label) . '</span>';
+    }
+
+    /**
+     * @return array<string, string> Label (lowercased, collapsed whitespace) => URL.
+     */
+    private static function service_links_map(): array
+    {
+        $map = [];
+        foreach (preg_split('/\r\n|\r|\n/', (string) get_option('powr_dir_service_links', '')) ?: [] as $line) {
+            $parts = array_map('trim', explode('|', $line, 2));
+            if (count($parts) === 2 && $parts[0] !== '' && $parts[1] !== '') {
+                $map[self::match_key($parts[0])] = $parts[1];
+            }
+        }
+
+        return $map;
     }
 
     private static function match_key(string $label): string
@@ -215,7 +282,7 @@ final class Powr_Dir_Directory_Html
         $location_label = $locations !== []
             ? implode(' &bull; ', array_map('esc_html', $locations))
             : esc_html((string) ($p['location'] ?? ''));
-
+            
         $meta = '<li>' . self::ICON_PIN . ' ' . $location_label . '</li>'
             . '<li>' . self::ICON_GLOBE . ' ' . esc_html(implode(', ', array_map('strval', (array) ($p['languages'] ?? [])))) . '</li>'
             . self::phone_meta((string) ($p['phone'] ?? ''));
@@ -232,11 +299,15 @@ final class Powr_Dir_Directory_Html
             : '<div class="pd-avatar pd-avatar--sm" aria-hidden="true"></div>';
         $photo = self::photo_link($photo, (string) ($p['profileUrl'] ?? ''));
 
+        $specialty_labels = self::subtitle_specialties($p);
+        $specialty_html = $specialty_labels !== []
+            ? '<p class="provider-card__specialty">' . esc_html(implode(', ', $specialty_labels)) . '</p>'
+            : '';
         $name_html = '<h2 class="provider-card__name">' . self::name_link(
             esc_html($name) . ' <span class="provider-card__credentials">' . esc_html($credentials) . '</span>',
             (string) ($p['profileUrl'] ?? '')
         ) . '</h2>'
-            . '<p class="provider-card__specialty">' . esc_html(implode(', ', array_map('strval', (array) ($p['specialties'] ?? [])))) . '</p>';
+            . $specialty_html;
 
         return '<article class="provider-card pd-panel provider-card--grid">'
             . '<div class="provider-card__top">' . $photo
@@ -246,6 +317,32 @@ final class Powr_Dir_Directory_Html
             . '<div class="provider-card__meta"><ul class="pd-meta-list">' . $meta . '</ul></div>'
             . '<div class="provider-card__actions">' . $actions . '</div>'
             . '</article>';
+    }
+
+    /**
+     * Catalog specialty names in API order. A string or other legacy value is ignored.
+     *
+     * @param mixed $value
+     * @return list<string>
+     */
+    private static function catalog_specialty_labels($value): array
+    {
+        if (! is_array($value)) {
+            return [];
+        }
+
+        $labels = [];
+        foreach ($value as $item) {
+            if (is_array($item)) {
+                continue;
+            }
+            $label = trim((string) $item);
+            if ($label !== '') {
+                $labels[] = $label;
+            }
+        }
+
+        return $labels;
     }
 
     /**
@@ -320,6 +417,185 @@ final class Powr_Dir_Directory_Html
         return '<li>' . self::ICON_PHONE . ' <a href="' . esc_url('tel:' . $tel) . '">' . esc_html($display) . '</a></li>';
     }
 
+    public static function cdn_headshots_only(): bool
+    {
+        return (int) get_option('powr_cdn_headshots_enabled', 0) === 1;
+    }
+
+    public static function is_cdn_headshot_url(string $url): bool
+    {
+        $scheme = strtolower((string) wp_parse_url($url, PHP_URL_SCHEME));
+        $host = strtolower((string) wp_parse_url($url, PHP_URL_HOST));
+        if ($scheme !== 'https' || $host === '') {
+            return false;
+        }
+
+        if ($host === 'cdn.sondy.io') {
+            return true;
+        }
+
+        $suffix = '.cdn.sondy.io';
+
+        return strlen($host) > strlen($suffix) && substr($host, -strlen($suffix)) === $suffix;
+    }
+
+    /**
+     * Profile photo. Existing URLs pass through until the CDN-only setting is on.
+     */
+    public static function display_provider_photo(string $photo, string $gender = ''): string
+    {
+        $photo = trim($photo);
+        if (! self::cdn_headshots_only()) {
+            return $photo;
+        }
+
+        if (self::is_cdn_headshot_url($photo)) {
+            return $photo;
+        }
+
+        $filename = strtolower($gender) === 'female' ? 'placeholder-female.png' : 'placeholder-male.png';
+
+        return POWR_DIR_URL . 'assets/images/' . $filename;
+    }
+
+    /**
+     * Temporary debug aid: prints both possible raw social-link shapes the
+     * API might have sent back (socialLinks list, social_links map) plus
+     * what we normalized them to, only for logged-in administrators and
+     * only when ?pd_debug=1 is in the URL, so it's harmless to leave in.
+     *
+     * @param array<string, mixed> $record
+     */
+    public static function debug_social_links(array $record): string
+    {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only debug toggle, no state is changed.
+        if (! isset($_GET['pd_debug']) || ! current_user_can('manage_options')) {
+            return '';
+        }
+
+        $dump = [
+            'socialLinks (camelCase list, raw)' => $record['socialLinks'] ?? 'MISSING',
+            'social_links (snake_case map, raw)' => $record['social_links'] ?? 'MISSING',
+            'normalized' => self::normalize_social_links($record),
+            'ALL top-level keys the API actually returned for this record' => array_keys($record),
+            'FULL raw record' => $record,
+        ];
+
+        return '<pre style="margin:16px 0;padding:16px;background:#111;color:#8f8;'
+            . 'font-size:12px;line-height:1.5;overflow:auto;max-height:400px;border-radius:8px;">'
+            . 'pd_debug: '
+            . esc_html(wp_json_encode($dump, JSON_PRETTY_PRINT) ?: 'encode failed')
+            . '</pre>';
+    }
+
+    /**
+     * Renders a provider/location's social links as a row of icon links.
+     * Used by both provider-detail.php and location-detail.php.
+     *
+     * Accepts the whole provider/location record (not just a sub-array)
+     * because the API has been described two different ways and we don't
+     * yet know for certain which one it actually sends:
+     *   - socialLinks: [{platform, label, url}, ...]   (camelCase list)
+     *   - social_links: {linkedin: url, facebook: url, ...}  (snake_case map,
+     *     matching the admin form's field names seen in its HTML)
+     * Both are normalized into the same icon row so this keeps working
+     * whichever shape turns out to be the real one.
+     *
+     * @param array<string, mixed> $record
+     */
+    public static function social_links(array $record): string
+    {
+        $icons = self::social_icon_map();
+        $items = '';
+
+        foreach (self::normalize_social_links($record) as $link) {
+            $url = trim((string) ($link['url'] ?? ''));
+            if ($url === '') {
+                continue;
+            }
+
+            $platform = strtolower(trim((string) ($link['platform'] ?? '')));
+            $label = trim((string) ($link['label'] ?? ''));
+            if ($label === '') {
+                $label = $platform !== '' ? ucfirst($platform) : __('Social link', 'sondy');
+            }
+            $icon = $icons[$platform] ?? self::ICON_SOCIAL_DEFAULT;
+
+            $items .= sprintf(
+                '<a class="pd-social-links__item" href="%1$s" target="_blank" rel="noopener noreferrer" aria-label="%2$s" title="%2$s">%3$s</a>',
+                esc_url($url),
+                esc_attr($label),
+                $icon // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed inline SVG from self::social_icon_map(), not user input.
+            );
+        }
+
+        if ($items === '') {
+            return '';
+        }
+
+        return '<div class="pd-social-links">' . $items . '</div>';
+    }
+
+    /**
+     * @param array<string, mixed> $record
+     * @return list<array{platform: string, label: string, url: string}>
+     */
+    private static function normalize_social_links(array $record): array
+    {
+        $entries = [];
+
+        $list_shape = is_array($record['socialLinks'] ?? null) ? $record['socialLinks'] : [];
+        foreach ($list_shape as $link) {
+            $link = is_array($link) ? $link : [];
+            $entries[] = [
+                'platform' => (string) ($link['platform'] ?? ''),
+                'label' => (string) ($link['label'] ?? ''),
+                'url' => (string) ($link['url'] ?? ''),
+            ];
+        }
+
+        if ($entries !== []) {
+            return $entries;
+        }
+
+        $map_shape = is_array($record['social_links'] ?? null) ? $record['social_links'] : [];
+        foreach ($map_shape as $platform => $value) {
+            if (is_array($value)) {
+                // In case this shape also nests {url, label} per platform.
+                $entries[] = [
+                    'platform' => (string) $platform,
+                    'label' => (string) ($value['label'] ?? ''),
+                    'url' => (string) ($value['url'] ?? ''),
+                ];
+                continue;
+            }
+
+            $entries[] = [
+                'platform' => (string) $platform,
+                'label' => '',
+                'url' => (string) $value,
+            ];
+        }
+
+        return $entries;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function social_icon_map(): array
+    {
+        return [
+            'facebook' => '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M14 9h2.5V6.2c-.4-.1-1.6-.2-2.9-.2-2.9 0-4.8 1.8-4.8 5v2.5H6v3.2h2.8V21h3.3v-4.3h2.7l.4-3.2h-3.1V11c0-.9.3-1.5 1.9-1.5Z"/></svg>',
+            'instagram' => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg>',
+            'linkedin' => '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="4" y="9" width="3" height="10"/><circle cx="5.5" cy="5" r="1.8"/><path d="M10 9h3v1.6c.6-1 1.8-1.8 3.4-1.8 3 0 4.1 2 4.1 5.1V19h-3v-4.6c0-1.3-.3-2.4-1.8-2.4-1.5 0-2.1 1-2.1 2.4V19h-3V9z"/></svg>',
+            'youtube' => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="4"/><polygon points="10,9 16,12 10,15" fill="currentColor" stroke="none"/></svg>',
+            'twitter' => '<svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg>',
+            'tiktok' => '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M14.5 3.5h2.7c.2 1.6 1.2 2.9 2.8 3.4v2.7c-1.1 0-2.1-.3-3-.9v5.4c0 3-2.4 5.4-5.4 5.4S5.2 17.1 5.2 14.1c0-3 2.4-5.4 5.4-5.4.3 0 .6 0 .9.1v2.8c-.3-.1-.6-.1-.9-.1-1.5 0-2.7 1.2-2.7 2.7s1.2 2.7 2.7 2.7 2.7-1.2 2.7-2.7V3.5Z"/></svg>',
+            'threads' => '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 4c-4.4 0-7 3-7 8s2.6 8 7 8c3.6 0 5.8-1.8 6.3-5l-2-.4c-.4 2-1.7 3.4-4.3 3.4-2.9 0-4.6-1.9-4.9-5.1.6.3 1.4.5 2.3.5 3 0 5-1.6 5-4 0-2.1-1.6-3.6-4-3.6-1.6 0-2.9.6-3.7 1.7.4-2 1.9-3.1 4.3-3.1 1 0 1.9.2 2.6.6l.8-1.8C13.7 4.2 12.9 4 12 4Zm-.8 6.4c1.2 0 1.9.6 1.9 1.6 0 1.1-.9 1.7-2.4 1.7-.7 0-1.3-.1-1.8-.3.1-1.8 1-3 2.3-3Z"/></svg>',
+        ];
+    }
+
     /**
      * @param array<string, mixed> $p
      * @param array{male?: string, female?: string} $placeholders
@@ -327,6 +603,9 @@ final class Powr_Dir_Directory_Html
     private static function provider_photo(array $p, array $placeholders): string
     {
         $photo = trim((string) ($p['photo'] ?? ''));
+        if (self::cdn_headshots_only() && ! self::is_cdn_headshot_url($photo)) {
+            $photo = '';
+        }
         if ($photo !== '' && strpos($photo, '/images/providers/placeholder-') === false) {
             return $photo;
         }
@@ -344,6 +623,37 @@ final class Powr_Dir_Directory_Html
     private static function img_loading(int $index): string
     {
         return $index < 4 ? ' decoding="async"' : ' loading="lazy" decoding="async"';
+    }
+
+    /**
+     * Line under the name: Primary and Secondary only.
+     *
+     * @param array<string, mixed> $provider
+     * @return list<string>
+     */
+    private static function subtitle_specialties(array $provider): array
+    {
+        if (array_key_exists('primarySpecialty', $provider) || array_key_exists('secondarySpecialty', $provider)) {
+            $labels = [];
+            foreach (['primarySpecialty', 'secondarySpecialty'] as $key) {
+                $label = trim((string) ($provider[$key] ?? ''));
+                if ($label !== '') {
+                    $labels[] = $label;
+                }
+            }
+
+            return $labels;
+        }
+
+        $labels = [];
+        foreach (array_slice((array) ($provider['specialties'] ?? []), 0, 2) as $label) {
+            $label = trim((string) $label);
+            if ($label !== '') {
+                $labels[] = $label;
+            }
+        }
+
+        return $labels;
     }
 
     private static function display_name(string $name, string $credentials): string

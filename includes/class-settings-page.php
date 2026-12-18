@@ -81,6 +81,14 @@ class Powr_Dir_Settings_Page
             'default' => 3,
         ]);
 
+        register_setting('powr_dir_settings', 'powr_cdn_headshots_enabled', [
+            'type' => 'boolean',
+            'sanitize_callback' => static function ($value): int {
+                return ! empty($value) ? 1 : 0;
+            },
+            'default' => 0,
+        ]);
+
         register_setting('powr_dir_settings', 'powr_dir_service_links', [
             'type' => 'string',
             'sanitize_callback' => [self::class, 'sanitize_service_links'],
@@ -151,6 +159,7 @@ class Powr_Dir_Settings_Page
         $small_practice_mode = (int) get_option('powr_small_practice_mode', 0);
         $provider_simplify_max = (int) get_option('powr_provider_simplify_max', 3);
         $location_simplify_max = (int) get_option('powr_location_simplify_max', 3);
+        $cdn_headshots_enabled = (int) get_option('powr_cdn_headshots_enabled', 0);
         ?>
         <div class="wrap powr-admin">
             <h1><?php echo esc_html__('Sondy', 'sondy'); ?></h1>
@@ -248,6 +257,18 @@ class Powr_Dir_Settings_Page
                                 <textarea class="large-text code" rows="6" id="powr_dir_service_links" name="powr_dir_service_links"
                                           placeholder="Non-Surgical Spinal Decompression Therapy | /spinal-decompression/"><?php echo esc_textarea((string) get_option('powr_dir_service_links', '')); ?></textarea>
                                 <p class="description"><?php echo esc_html__('One per line: Label | URL. Matching items in a provider’s Conditions Treated, Services Offered and Procedures link to that page on your site. Unmatched items stay plain text.', 'sondy'); ?></p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><?php echo esc_html__('CDN headshots', 'sondy'); ?></th>
+                            <td>
+                                <input type="hidden" name="powr_cdn_headshots_enabled" value="0" />
+                                <label for="powr_cdn_headshots_enabled">
+                                    <input type="checkbox" id="powr_cdn_headshots_enabled" name="powr_cdn_headshots_enabled" value="1"
+                                           <?php checked($cdn_headshots_enabled, 1); ?> />
+                                    <?php echo esc_html__('Show provider photos only from cdn.sondy.io', 'sondy'); ?>
+                                </label>
+                                <p class="description"><?php echo esc_html__('Leave this off until Laravel has published headshots and CDN_HEADSHOTS_ENABLED is on. While off, existing photo URLs keep displaying.', 'sondy'); ?></p>
                             </td>
                         </tr>
                     </table>

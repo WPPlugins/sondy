@@ -151,7 +151,7 @@ class Powr_Dir_Seo
                 'canonical' => $canonical,
                 'title' => self::build_title($entity, $type),
                 'description' => self::build_description($entity, $type),
-                'image' => self::real_image((string) ($entity['photo'] ?? '')),
+                'image' => self::real_image((string) ($entity['photo'] ?? ''), $type === 'provider'),
                 'nodes' => [],
             ];
 
@@ -1340,14 +1340,27 @@ class Powr_Dir_Seo
      */
     private static function build_title(array $e, string $type): string
     {
+        // Location pages: Sondy sends the one approved title, also used as the schema WebPage.name:
+        // {Location name} | {Organization name} | {City} {ST}.
+        if ($type !== 'provider') {
+            $page_title = self::clean_text((string) ($e['pageTitle'] ?? ''));
+            if ($page_title !== '') {
+                return $page_title;
+            }
+        }
+
         $meta = trim((string) ($e['metaTitle'] ?? ''));
         if ($meta !== '' && ! self::is_bare_name($meta, $e)) {
             return $meta;
         }
 
         $name = self::entity_display_name($e);
+        if ($type === 'provider') {
+            return self::provider_profile_title($name, $e);
+        }
+
         $org = wp_strip_all_tags((string) get_bloginfo('name'));
-        $place = $type === 'provider' ? self::provider_place($e) : self::location_place($e);
+        $place = self::location_place($e);
 
         return implode(' | ', array_filter([$name, $org, $place], static function (string $part): bool {
             return $part !== '';
@@ -1355,16 +1368,111 @@ class Powr_Dir_Seo
     }
 
     /**
+     * {Name}, {Credentials} | {Primary specialty} in {City}, {ST}
+     *
      * @param array<string, mixed> $e
      */
-    private static function provider_place(array $e): string
+    private static function provider_profile_title(string $name, array $e): string
+    {
+        $specialty = self::provider_primary_specialty($e);
+        $place = self::provider_title_place($e);
+
+        if ($specialty !== '' && $place !== '') {
+            return $name . ' | ' . $specialty . ' in ' . $place;
+        }
+        if ($specialty !== '') {
+            return $name . ' | ' . $specialty;
+        }
+        if ($place !== '') {
+            return $name . ' | ' . $place;
+        }
+
+        return $name;
+    }
+
+    /**
+     * @param array<string, mixed> $e
+     */
+    private static function provider_primary_specialty(array $e): string
+    {
+        return trim((string) ($e['primarySpecialty'] ?? ''));
+    }
+
+    /**
+     * Catalog specialty names in slot order. Strings and other legacy values are ignored.
+     *
+     * @param array<string, mixed> $e
+     * @return list<string>
+     */
+    private static function catalog_specialty_labels(array $e): array
+    {
+        $raw = $e['specialties'] ?? null;
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        $labels = [];
+        foreach ($raw as $item) {
+            if (is_array($item)) {
+                continue;
+            }
+            $label = trim((string) $item);
+            if ($label !== '') {
+                $labels[] = $label;
+            }
+        }
+
+        return $labels;
+    }
+
+    /**
+     * WordPress translates the text. A non-WordPress __() leaves the source string.
+     */
+    private static function translate(string $text): string
+    {
+        if (! function_exists('__')) {
+            return $text;
+        }
+
+        try {
+            $translated = __($text, 'sondy');
+        } catch (\Throwable) {
+            return $text;
+        }
+
+        return is_string($translated) && $translated !== '' ? $translated : $text;
+    }
+
+    /**
+     * @param list<string> $labels
+     */
+    private static function specialty_phrase(array $labels): string
+    {
+        if ($labels === []) {
+            return '';
+        }
+        if (count($labels) === 1) {
+            return $labels[0];
+        }
+
+        $last = (string) array_pop($labels);
+
+        return implode(', ', $labels).' & '.$last;
+    }
+
+    /**
+     * @param array<string, mixed> $e
+     */
+    private static function provider_title_place(array $e): string
     {
         $first = is_array($e['locations'][0] ?? null) ? $e['locations'][0] : [];
+        $city = trim((string) ($first['city'] ?? ''));
+        $state = trim((string) ($first['state'] ?? ''));
+        if ($city !== '' && $state !== '') {
+            return $city . ', ' . $state;
+        }
 
-        return self::city_state_label(
-            (string) ($first['city'] ?? ''),
-            (string) ($first['state'] ?? '')
-        );
+        return $city !== '' ? $city : $state;
     }
 
     /**
@@ -1378,11 +1486,6 @@ class Powr_Dir_Seo
         }
 
         return trim((string) preg_replace('/\s*,\s*/', ' ', $labeled));
-    }
-
-    private static function city_state_label(string $city, string $state): string
-    {
-        return trim(trim($city) . ' ' . trim($state));
     }
 
     /**
@@ -1399,32 +1502,32 @@ class Powr_Dir_Seo
         $sentences = [];
 
         if ($type === 'provider') {
-            $specialties = array_slice((array) ($e['specialties'] ?? []), 0, 2);
+            $specialties = self::catalog_specialty_labels($e);
             $first_location = is_array($e['locations'][0] ?? null) ? $e['locations'][0] : [];
             $where = trim((string) ($first_location['name'] ?? ''));
             $city = trim(implode(', ', array_filter([(string) ($first_location['city'] ?? ''), (string) ($first_location['state'] ?? '')])));
 
             $sentence = $specialties !== []
                 /* translators: 1: provider name, 2: specialties */
-                ? sprintf(__('%1$s specializes in %2$s', 'sondy'), $name, implode(' & ', $specialties))
+                ? sprintf(self::translate('%1$s specializes in %2$s'), $name, self::specialty_phrase($specialties))
                 : $name;
             if ($where !== '') {
                 /* translators: %s: location name */
-                $sentence .= ' ' . sprintf(__('at %s', 'sondy'), $where);
+                $sentence .= ' ' . sprintf(self::translate('at %s'), $where);
             }
             if ($city !== '') {
                 /* translators: %s: city, state */
-                $sentence .= ' ' . sprintf(__('in %s', 'sondy'), $city);
+                $sentence .= ' ' . sprintf(self::translate('in %s'), $city);
             }
             $sentences[] = $sentence . '.';
 
             if (! empty($e['accepting'])) {
-                $sentences[] = __('Accepting new patients.', 'sondy');
+                $sentences[] = self::translate('Accepting new patients.');
             }
             if (! empty($e['videoVisits'])) {
-                $sentences[] = __('Telehealth visits available.', 'sondy');
+                $sentences[] = self::translate('Telehealth visits available.');
             }
-            $sentences[] = __('View locations and hours, and book an appointment.', 'sondy');
+            $sentences[] = self::translate('View locations and hours, and book an appointment.');
         } else {
             $address = implode(', ', array_filter(array_map('strval', (array) ($e['address'] ?? []))));
             /* translators: 1: location name, 2: street address */
@@ -1553,14 +1656,35 @@ class Powr_Dir_Seo
     /**
      * Drop bundled/remote placeholder images; they add nothing to previews.
      */
-    private static function real_image(string $url): string
+    private static function real_image(string $url, bool $provider_photo = false): string
     {
         $url = trim($url);
         if ($url === '' || strpos($url, 'placeholder') !== false || ! preg_match('#^https?://#i', $url)) {
             return '';
         }
 
+        if ($provider_photo && (int) get_option('powr_cdn_headshots_enabled', 0) === 1 && ! self::is_cdn_headshot_url($url)) {
+            return '';
+        }
+
         return $url;
+    }
+
+    private static function is_cdn_headshot_url(string $url): bool
+    {
+        $scheme = strtolower((string) wp_parse_url($url, PHP_URL_SCHEME));
+        $host = strtolower((string) wp_parse_url($url, PHP_URL_HOST));
+        if ($scheme !== 'https' || $host === '') {
+            return false;
+        }
+
+        if ($host === 'cdn.sondy.io') {
+            return true;
+        }
+
+        $suffix = '.cdn.sondy.io';
+
+        return strlen($host) > strlen($suffix) && substr($host, -strlen($suffix)) === $suffix;
     }
 
     private static function clean_text(string $text): string

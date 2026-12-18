@@ -526,6 +526,8 @@ class Powr_Dir_Shortcodes
 
                 ],
 
+                'cdnHeadshotsOnly' => (int) get_option('powr_cdn_headshots_enabled', 0) === 1,
+
                 'filters' => [
 
                     'locations' => $filterLocations,
@@ -1181,7 +1183,7 @@ class Powr_Dir_Shortcodes
 
                 'url' => Powr_Dir_Rewrites::build_profile_url($detail_url, $row_slug),
 
-                'specialty' => (string) ($specialties[0] ?? ''),
+                'specialty' => implode(' · ', $specialties),
 
             ];
 
@@ -2259,6 +2261,22 @@ class Powr_Dir_Shortcodes
 
             'specialties' => $specialties,
 
+            // The line under the name shows these two. Sondy sends them; an older API answer without them
+
+            // falls back to the first two specialties.
+
+            'primarySpecialty' => array_key_exists('primarySpecialty', $row)
+
+                ? trim((string) $row['primarySpecialty'])
+
+                : (string) ($specialties[0] ?? ''),
+
+            'secondarySpecialty' => array_key_exists('secondarySpecialty', $row)
+
+                ? trim((string) $row['secondarySpecialty'])
+
+                : (string) ($specialties[1] ?? ''),
+
             'gender' => self::format_gender_label($gender_raw),
 
             'videoVisits' => ! empty($row['videoVisits']) || ! empty($row['video']),
@@ -2272,6 +2290,12 @@ class Powr_Dir_Shortcodes
             'phone' => (string) ($row['phone'] ?? $row['schedulePhone'] ?? ''),
 
             'bookingUrl' => (string) ($row['bookingUrl'] ?? ''),
+
+            // Sondy sends each record's own social profiles as a list of {platform, label, url}.
+
+            // Pass it through so the Social Channels panel can read it (an empty list hides the panel).
+
+            'socialLinks' => is_array($row['socialLinks'] ?? null) ? array_values($row['socialLinks']) : [],
 
             'about' => self::to_html_string($row['about'] ?? ''),
 
@@ -2451,6 +2475,12 @@ class Powr_Dir_Shortcodes
 
             'services' => self::to_string_list($row['services'] ?? []),
 
+            // The location page lists these with the services under "Services & Specialties Offered".
+
+            'medicalSpecialties' => self::to_string_list($row['medicalSpecialties'] ?? []),
+
+            'pendingEntries' => self::to_string_list($row['pendingEntries'] ?? []),
+
             'videoVisits' => ! empty($row['videoVisits']),
 
             'providerCount' => (int) ($row['providerCount'] ?? count($providers)),
@@ -2485,9 +2515,17 @@ class Powr_Dir_Shortcodes
 
             'bookingUrl' => (string) ($row['bookingUrl'] ?? ''),
 
+            // Sondy sends each record's own social profiles as a list of {platform, label, url}.
+
+            // Pass it through so the Social Channels panel can read it (an empty list hides the panel).
+
+            'socialLinks' => is_array($row['socialLinks'] ?? null) ? array_values($row['socialLinks']) : [],
+
             'paymentMethods' => self::normalize_payment_methods($row['paymentMethods'] ?? []),
 
             'metaTitle' => trim((string) ($row['metaTitle'] ?? '')),
+
+            'pageTitle' => trim((string) ($row['pageTitle'] ?? '')),
 
             'metaDescription' => trim((string) ($row['metaDescription'] ?? '')),
 

@@ -12,7 +12,21 @@ if (! defined('ABSPATH')) {
 
 $name = (string) ($location['name'] ?? '');
 $photo = (string) ($location['photo'] ?? '');
-$services = is_array($location['services'] ?? null) ? $location['services'] : [];
+// One "Services & Specialties Offered" list: the location's services, then its specialties, then any other
+// labels saved on the location. A name that appears twice (any case or spacing) is shown once.
+$offered = [];
+$offered_seen = [];
+foreach (['services', 'medicalSpecialties', 'pendingEntries'] as $offered_key) {
+    foreach (is_array($location[$offered_key] ?? null) ? $location[$offered_key] : [] as $offered_item) {
+        $offered_item = trim(preg_replace('/\s+/u', ' ', (string) $offered_item) ?? '');
+        $offered_match = function_exists('mb_strtolower') ? mb_strtolower($offered_item) : strtolower($offered_item);
+        if ($offered_item === '' || isset($offered_seen[$offered_match])) {
+            continue;
+        }
+        $offered_seen[$offered_match] = true;
+        $offered[] = $offered_item;
+    }
+}
 $video = ! empty($location['videoVisits']);
 $provider_count = (int) ($location['providerCount'] ?? 0);
 $schedule_phone_raw = (string) ($location['schedulePhone'] ?? '');
@@ -33,6 +47,7 @@ $booking_url = (string) ($location['bookingUrl'] ?? '');
 $payment_methods = is_array($location['paymentMethods'] ?? null) ? $location['paymentMethods'] : [];
 $phones = Powr_Dir_Phone::normalize_list($location['phones'] ?? null, $phone_raw);
 $address_note = trim((string) ($location['addressNote'] ?? ''));
+$social_links_html = Powr_Dir_Directory_Html::social_links($location);
 
 $schedule_tel = Powr_Dir_Phone::tel($schedule_phone_raw);
 $phone_tel = Powr_Dir_Phone::tel($phone_raw);
@@ -67,9 +82,6 @@ $icon_check = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" strok
           <img class="<?php echo esc_attr($photo_class); ?>" src="<?php echo esc_url($photo); ?>" alt="<?php echo esc_attr($name); ?>" fetchpriority="high" decoding="async" />
           <div class="pd-profile-hero__info">
             <h1 class="pd-profile-hero__name"><?php echo esc_html($name); ?></h1>
-            <?php if ($services !== []) : ?>
-              <p class="pd-profile-hero__specialty"><?php echo esc_html(implode(' · ', $services)); ?></p>
-            <?php endif; ?>
             <div class="pd-profile-hero__tags">
               <?php if ($video) : ?>
                 <span class="pd-badge pd-badge--pill-outline"><?php echo $icon_video; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> Video visits</span>
@@ -109,14 +121,14 @@ $icon_check = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" strok
         </section>
         <?php endif; ?>
 
-        <?php if ($services !== []) : ?>
+        <?php if ($offered !== []) : ?>
         <section class="pd-panel">
           <div class="pd-panel__header">
-            <h2 class="pd-panel__title">Services &amp; Specialties Offered</h2>
+            <h2 class="pd-panel__title">Specialties</h2>
           </div>
           <div class="pd-chip-grid">
-            <?php foreach ($services as $service) : ?>
-              <span class="pd-chip"><?php echo esc_html((string) $service); ?></span>
+            <?php foreach ($offered as $offered_item) : ?>
+              <?php echo wp_kses_post(Powr_Dir_Directory_Html::chip_for_label($offered_item)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
             <?php endforeach; ?>
           </div>
         </section>
@@ -185,7 +197,10 @@ $icon_check = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" strok
               <?php
               $p = is_array($p) ? $p : [];
               $p_name = (string) ($p['name'] ?? '');
-              $p_photo = (string) ($p['photo'] ?? '');
+              $p_photo = Powr_Dir_Directory_Html::display_provider_photo(
+                  (string) ($p['photo'] ?? ''),
+                  (string) ($p['gender'] ?? '')
+              );
               $p_specialty_raw = $p['specialty'] ?? '';
               $p_specialty = is_array($p_specialty_raw)
                 ? implode(' · ', array_filter(array_map(static function ($item) {
@@ -216,7 +231,9 @@ $icon_check = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" strok
                   <?php endif; ?>
                   <h3 class="pd-person-card__name"><?php echo esc_html($p_name); ?></h3>
                 <?php endif; ?>
-                <p class="pd-person-card__specialty"><?php echo esc_html($p_specialty); ?></p>
+                <?php if ($p_specialty !== '') : ?>
+                  <p class="pd-person-card__specialty"><?php echo esc_html($p_specialty); ?></p>
+                <?php endif; ?>
                 <?php if ($p_accepting) : ?>
                   <div class="pd-person-card__badges">
                     <span class="pd-badge pd-badge--success"><?php echo $icon_check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> Accepting New Patients</span>
@@ -315,7 +332,17 @@ $icon_check = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" strok
             </ul>
           </section>
         <?php endif; ?>
+
+        <?php if ($social_links_html !== '') : ?>
+          <section class="pd-panel">
+            <div class="pd-panel__header">
+              <h2 class="pd-panel__title">Social Channels</h2>
+            </div>
+            <?php echo $social_links_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+          </section>
+        <?php endif; ?>
       </div>
     </div>
+    <?php echo Powr_Dir_Directory_Html::debug_social_links($location); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
   </div>
 </div>

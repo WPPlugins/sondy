@@ -104,8 +104,29 @@
     return Array.from(new Set(arr.filter(Boolean)));
   }
 
+  function subtitleSpecialties(p) {
+    if (!p) {
+      return [];
+    }
+    if (Object.prototype.hasOwnProperty.call(p, 'primarySpecialty') || Object.prototype.hasOwnProperty.call(p, 'secondarySpecialty')) {
+      return [p.primarySpecialty, p.secondarySpecialty]
+        .map(function (item) {
+          return String(item == null ? '' : item).trim();
+        })
+        .filter(Boolean);
+    }
+    return specialtiesOf(p).slice(0, 2);
+  }
+
   function specialtiesOf(p) {
-    return Array.isArray(p.specialties) ? p.specialties : [];
+    if (!Array.isArray(p.specialties)) {
+      return [];
+    }
+    return p.specialties
+      .map(function (item) {
+        return String(item == null ? '' : item).trim();
+      })
+      .filter(Boolean);
   }
 
   function languagesOf(p) {
@@ -157,8 +178,21 @@
     return '<li>' + ICONS.phone + ' <a href="tel:' + escapeHtml(tel) + '">' + escapeHtml(display) + '</a></li>';
   }
 
+  function isCdnHeadshot(url) {
+    try {
+      var parsed = new URL(url, window.location.href);
+      var host = parsed.hostname.toLowerCase();
+      return parsed.protocol === 'https:' && (host === 'cdn.sondy.io' || host.slice(-13) === '.cdn.sondy.io');
+    } catch (error) {
+      return false;
+    }
+  }
+
   function providerPhoto(p) {
     var photo = String(p.photo || '').trim();
+    if (data.cdnHeadshotsOnly && !isCdnHeadshot(photo)) {
+      photo = '';
+    }
     if (photo !== '' && photo.indexOf('/images/providers/placeholder-') === -1) {
       return photo;
     }
@@ -217,13 +251,15 @@
       ' <span class="provider-card__credentials">' +
       escapeHtml(p.credentials || '') +
       '</span>';
+    var specialtyLabels = subtitleSpecialties(p);
+    var specialtyHtml = specialtyLabels.length
+      ? '<p class="provider-card__specialty">' + escapeHtml(specialtyLabels.join(', ')) + '</p>'
+      : '';
     var nameHtml =
       '<h2 class="provider-card__name">' +
       (profileUrl !== '#' ? '<a href="' + profileUrl + '">' + nameInner + '</a>' : nameInner) +
       '</h2>' +
-      '<p class="provider-card__specialty">' +
-      escapeHtml(specialtiesOf(p).join(', ')) +
-      '</p>';
+      specialtyHtml;
 
     if (state.view === 'grid') {
       return (

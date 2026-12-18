@@ -176,6 +176,25 @@
   border:1px solid var(--pd-color-gray-200);
   border-radius: var(--pd-radius-sm);
   padding: var(--pd-space-2) var(--pd-space-4);
+  text-decoration:none;
+  transition: background var(--pd-transition), border-color var(--pd-transition),
+    color var(--pd-transition), box-shadow var(--pd-transition), transform var(--pd-transition);
+}
+/* Linked chip: a real destination is set, so make it obviously clickable. */
+a.pd-chip{ cursor:pointer; }
+a.pd-chip:hover, a.pd-chip:focus-visible{
+  background: var(--pd-color-orange-tint-2);
+  border-color: var(--pd-color-brand-primary);
+  color: var(--pd-color-brand-primary-hover);
+  box-shadow: var(--pd-shadow-sm);
+  transform: translateY(-1px);
+}
+/* No link set yet: muted + dashed so it visually reads as "not clickable". */
+span.pd-chip{
+  cursor: default;
+  color: var(--pd-color-gray-500);
+  border-style: dashed;
+  background: var(--pd-color-gray-50);
 }
 
 /* ==========================================================================
@@ -206,6 +225,28 @@
   color: var(--pd-color-icon-fg);
   display:flex; align-items:center; justify-content:center;
   flex-shrink:0;
+}
+
+/* ---- Social channel icon row (provider/location detail sidebars) ---- */
+.pd-social-links{
+  display:flex; flex-wrap:wrap; gap: var(--pd-space-2);
+}
+.pd-social-links__item{
+  width:36px; height:36px;
+  border-radius: var(--pd-radius-pill);
+  border:1px solid var(--pd-color-gray-200);
+  background: var(--pd-color-white);
+  color: var(--pd-color-gray-600);
+  display:flex; align-items:center; justify-content:center;
+  flex-shrink:0;
+  transition: background var(--pd-transition), border-color var(--pd-transition),
+    color var(--pd-transition), transform var(--pd-transition);
+}
+.pd-social-links__item:hover, .pd-social-links__item:focus-visible{
+  background: var(--pd-color-brand-primary);
+  border-color: var(--pd-color-brand-primary);
+  color: var(--pd-color-white);
+  transform: translateY(-1px);
 }
 
 /* ==========================================================================
